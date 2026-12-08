@@ -199,7 +199,9 @@
 # is the consumer-facing decision the block above states in full. Declared
 # so the watch NAMES it on every run rather than letting two builds of one
 # template tag differ in silence; there is no version here to compare.
-ARG BASE_IMAGE="ubuntu:24.04"
+# vision_interfaces: ROS 2 Humble (Ubuntu 22.04); ros-base already ships
+# colcon, rosidl generators and common_interfaces (issue #1).
+ARG BASE_IMAGE="ros:humble-ros-base"
 # No bare-tag default (was `test-tools:local`): build.sh (local) passes a
 # version-scoped `test-tools:<base-version>` and CI passes
 # `ghcr.io/ycpss91255-lab/test-tools:<version>`, both explicitly. An

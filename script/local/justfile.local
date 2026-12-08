@@ -16,3 +16,10 @@
 #
 #   local-hello:
 #       @./local.sh
+
+# Build the ROS 2 Humble test image, colcon build vision_interfaces and run
+# the bats specs under test/bats/unit/ -- all inside Docker.
+# Usage: just test [bats args...]
+[positional-arguments]
+test *args:
+    ./script/local/test.sh "$@"

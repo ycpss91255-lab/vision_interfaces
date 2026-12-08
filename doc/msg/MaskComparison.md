@@ -4,7 +4,7 @@
 
 兩個物體 mask（A 與 B）的比較結果：中心點、中心點位移、邊界距離與面積。一則 MaskComparison 是一組配對；同一個請求的所有配對裝在一則 [MaskComparisonArray](MaskComparisonArray.md) 裡送出。
 
-依據：[vision_interfaces#1](https://github.com/ycpss91255-lab/vision_interfaces/issues/1)（「補充」小節）；決策 D38、D40 見 [ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)。
+決策出處：[ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)（D38、D40）；暫定事項追蹤於 [vision_interfaces#1](https://github.com/ycpss91255-lab/vision_interfaces/issues/1)。
 
 ## 像素座標約定
 
@@ -16,7 +16,7 @@
 
 ## 未計算與失敗
 
-- 浮點欄位（`float64`，以及 `centroid_a`／`centroid_b` 的 x、y）沒有計算時填 NaN；例如 mask 沒有任何前景像素時，中心點與距離都無法定義。
+- 浮點欄位（`float64`，以及 `centroid_a`／`centroid_b` 的 x、y）沒有計算時填 NaN；例如 mask 沒有任何前景像素時，中心點與距離都無法定義，填 NaN（暫定）。
 - 整數欄位（`int64`）沒有計算時填 -1。
 - 比較失敗不放在這則訊息裡，由排程器的步驟狀態回報；收到的 MaskComparison 都是已完成的比較。
 

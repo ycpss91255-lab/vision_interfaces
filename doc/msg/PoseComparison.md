@@ -10,7 +10,7 @@ v1 只比較位置，沒有 roll／pitch／yaw 欄位；等 pose_compare#1 決�
 
 ## 未計算與失敗
 
-失敗不放在這則訊息裡。無法比較時，排程器的步驟狀態會回報失敗（FAILED），不會送出訊息；收到的 PoseComparison 都是已完成的比較。
+失敗不放在這則訊息裡。某個物體無法比較時，跳過它（不放進 [PoseComparisonArray](PoseComparisonArray.md)），並列在 `StepStatus.detail`；所有物體都無法比較時不送出訊息，排程器的步驟狀態回報失敗（FAILED）。收到的 PoseComparison 都是已完成的比較。
 
 ## 欄位
 

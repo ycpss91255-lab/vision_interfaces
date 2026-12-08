@@ -1,4 +1,3 @@
-vision_interfaces/RequestHeader header
 string prompt_name_a
 uint32 instance_id_a
 string prompt_name_b

@@ -19,6 +19,12 @@ jobs:
     uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
     with:
       image_name: vision_interfaces
+      # Same BASE_IMAGE as setup.toml [[build.args]] (ROS 2 Humble); the
+      # worker otherwise builds from the Dockerfile default ubuntu:24.04.
+      # setup.toml's other build args (TZ, APT_MIRROR_UBUNTU) equal the
+      # Dockerfile ARG defaults, so they are not repeated here.
+      build_args: |
+        BASE_IMAGE=ros:humble-ros-base
 
   call-release:
     needs: call-docker-build
@@ -41,6 +47,9 @@ jobs:
     # devel-test image from this checkout (test-tools is built locally
     # from .base/, no registry pull), then runs test/bats/unit/ in it.
     runs-on: ubuntu-latest
+    # Cold runner: builds test-tools and the Humble devel-test image from
+    # scratch; stays under build-worker's own 120-minute job timeout.
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:

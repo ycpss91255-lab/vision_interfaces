@@ -4,7 +4,7 @@ ycpss91255-lab/.github#77).
 
 Usage: ci_check.py <repo_root> <check>
   checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
-          | build-worker-base-image | unit-test-timeout
+          | build-worker-base-image | build-worker-platforms | unit-test-timeout
 
 Contract:
   A job in .github/workflows/*.y[a]ml whose check name is `gate` (its
@@ -24,6 +24,9 @@ Contract:
   `with.build_args` (multi-line KEY=VALUE) containing BASE_IMAGE equal
   to setup.toml's [[build.args]] BASE_IMAGE: the worker builds from the
   Dockerfile default (ubuntu:24.04) otherwise, so CI would not be Humble.
+  Every such job also passes `with.platforms` (comma-separated) that
+  includes both linux/amd64 and linux/arm64 (D15): the worker's default
+  is linux/amd64 only.
   Every job gate needs that runs `just test` sets `timeout-minutes`,
   1..BUILD_WORKER_TIMEOUT (the build worker's own job timeout).
 """
@@ -192,6 +195,33 @@ def check_build_worker_base_image(root, g):
     return errs
 
 
+REQUIRED_PLATFORMS = ("linux/amd64", "linux/arm64")
+
+
+def build_worker_jobs(root):
+    for p, wf in workflows(root):
+        for jid, job in (wf.get("jobs") or {}).items():
+            if "build-worker.yaml" in str((job or {}).get("uses", "")):
+                yield p, jid, job
+
+
+def check_build_worker_platforms(root, g):
+    errs, calls = [], 0
+    for p, jid, job in build_worker_jobs(root):
+        calls += 1
+        raw = (job.get("with") or {}).get("platforms")
+        got = {x.strip() for x in str(raw or "").split(",") if x.strip()}
+        missing = [x for x in REQUIRED_PLATFORMS if x not in got]
+        if raw is None:
+            errs.append(f"{p.name}:{jid}: no with.platforms (build-worker defaults to "
+                        f"linux/amd64 only; D15 needs {','.join(REQUIRED_PLATFORMS)})")
+        elif missing:
+            errs.append(f"{p.name}:{jid}: with.platforms={raw!r} lacks {missing}")
+    if not calls:
+        errs.append("no job calls base's build-worker.yaml")
+    return errs
+
+
 def check_unit_test_timeout(root, g):
     if not g:
         return ["no job named `gate` in .github/workflows/"]
@@ -216,6 +246,7 @@ CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "needs-just-test": check_needs_just_test,
           "needs-build-worker": check_needs_build_worker,
           "build-worker-base-image": check_build_worker_base_image,
+          "build-worker-platforms": check_build_worker_platforms,
           "unit-test-timeout": check_unit_test_timeout}
 
 if __name__ == "__main__":

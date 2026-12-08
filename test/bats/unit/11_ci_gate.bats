@@ -35,6 +35,10 @@ ci_check() {
   ci_check build-worker-base-image
 }
 
+@test "ci: build-worker builds both linux/amd64 and linux/arm64 (D15)" {
+  ci_check build-worker-platforms
+}
+
 @test "ci: the just test job sets timeout-minutes (<= build-worker's 120)" {
   ci_check unit-test-timeout
 }

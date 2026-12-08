@@ -25,7 +25,7 @@
 - **不重疊面積量法關閉，或 A、B 尺寸不同**：`non_overlap_pixels`、`overlap_pixels` 為 -1。
 - `a_pixels`、`b_pixels` 一定有值，A、B 尺寸不同時也會計算。
 
-比較失敗不放在這則訊息裡。例如某一邊沒有找到物體時，排程器的步驟狀態會回報失敗（FAILED），不會送出比較訊息；收到的 MaskComparison 都是已完成的比較。
+比較失敗不放在這則訊息裡。某個配對無法比較時，跳過它（不放進 [MaskComparisonArray](MaskComparisonArray.md)），並列在 `StepStatus.detail`；沒有任何可輸出的配對時（例如某一邊沒有找到物體），不送出比較訊息，排程器的步驟狀態回報失敗（FAILED）。收到的 MaskComparison 都是已完成的比較。
 
 ## 欄位
 

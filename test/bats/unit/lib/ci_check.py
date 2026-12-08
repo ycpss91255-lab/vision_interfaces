@@ -4,7 +4,7 @@ ycpss91255-lab/.github#77).
 
 Usage: ci_check.py <repo_root> <check>
   checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
-          | build-worker-base-image | build-worker-platforms
+          | build-worker-base-image | build-worker-build-args | build-worker-platforms
           | build-worker-merge-group | unit-test-timeout
 
 Contract:
@@ -25,6 +25,12 @@ Contract:
   `with.build_args` (multi-line KEY=VALUE) containing BASE_IMAGE equal
   to setup.toml's [[build.args]] BASE_IMAGE: the worker builds from the
   Dockerfile default (ubuntu:24.04) otherwise, so CI would not be Humble.
+  More generally, every setup.toml [[build.args]] key that the Dockerfile
+  declares (`ARG KEY` / `ARG KEY=default`) and whose setup.toml value
+  differs from the Dockerfile default (or has none) must appear in that
+  `with.build_args` with the same value: local builds (build.sh) apply
+  setup.toml, the worker only the Dockerfile and build_args. A key the
+  Dockerfile never declares has no effect on the build and is ignored.
   Every such job also passes `with.platforms` (comma-separated) that
   includes both linux/amd64 and linux/arm64 (D15): the worker's default
   is linux/amd64 only.
@@ -38,6 +44,7 @@ Contract:
   1..BUILD_WORKER_TIMEOUT (the build worker's own job timeout).
 """
 import pathlib
+import re
 import sys
 
 import yaml
@@ -78,6 +85,13 @@ def workflows(root):
     for p in sorted(list(d.glob("*.yaml")) + list(d.glob("*.yml"))):
         with p.open(encoding="utf-8") as f:
             yield p, (yaml.safe_load(f) or {})
+
+
+def build_worker_jobs(root):
+    for p, wf in workflows(root):
+        for jid, job in (wf.get("jobs") or {}).items():
+            if "build-worker.yaml" in str((job or {}).get("uses", "")):
+                yield p, jid, job
 
 
 def find_gate(root):
@@ -185,31 +199,60 @@ def check_build_worker_base_image(root, g):
     if not want:
         return ["setup.toml has no [[build.args]] BASE_IMAGE"]
     errs, calls = [], 0
-    for p, wf in workflows(root):
-        for jid, job in (wf.get("jobs") or {}).items():
-            if "build-worker.yaml" not in str((job or {}).get("uses", "")):
-                continue
-            calls += 1
-            got = parse_build_args(((job.get("with") or {}).get("build_args")))
-            if "BASE_IMAGE" not in got:
-                errs.append(f"{p.name}:{jid}: with.build_args has no BASE_IMAGE "
-                            f"(build-worker would use the Dockerfile default, not {want})")
-            elif got["BASE_IMAGE"] != want:
-                errs.append(f"{p.name}:{jid}: with.build_args BASE_IMAGE={got['BASE_IMAGE']} "
-                            f"!= setup.toml BASE_IMAGE={want}")
+    for p, jid, job in build_worker_jobs(root):
+        calls += 1
+        got = parse_build_args((job.get("with") or {}).get("build_args"))
+        if "BASE_IMAGE" not in got:
+            errs.append(f"{p.name}:{jid}: with.build_args has no BASE_IMAGE "
+                        f"(build-worker would use the Dockerfile default, not {want})")
+        elif got["BASE_IMAGE"] != want:
+            errs.append(f"{p.name}:{jid}: with.build_args BASE_IMAGE={got['BASE_IMAGE']} "
+                        f"!= setup.toml BASE_IMAGE={want}")
+    if not calls:
+        errs.append("no job calls base's build-worker.yaml")
+    return errs
+
+
+def dockerfile_arg_defaults(root):
+    """{KEY: default or None} for every ARG the Dockerfile declares; the
+    first declaration that carries a default wins."""
+    args = {}
+    for line in (root / "Dockerfile").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\s*ARG\s+([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?\s*$", line)
+        if not m:
+            continue
+        key, val = m.group(1), m.group(2)
+        if val is not None:
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+                val = val[1:-1]
+        if args.get(key) is None:
+            args[key] = val
+    return args
+
+
+def check_build_worker_build_args(root, g):
+    defaults = dockerfile_arg_defaults(root)
+    required = {k: v for k, v in setup_build_args(root).items()
+                if k in defaults and v != defaults[k]}
+    errs, calls = [], 0
+    for p, jid, job in build_worker_jobs(root):
+        calls += 1
+        got = parse_build_args((job.get("with") or {}).get("build_args"))
+        for k, want in sorted(required.items()):
+            dflt = "no default" if defaults[k] is None else f"default {defaults[k]}"
+            if k not in got:
+                errs.append(f"{p.name}:{jid}: with.build_args lacks {k} "
+                            f"(setup.toml {k}={want}, Dockerfile {dflt})")
+            elif got[k] != want:
+                errs.append(f"{p.name}:{jid}: with.build_args {k}={got[k]} "
+                            f"!= setup.toml {k}={want}")
     if not calls:
         errs.append("no job calls base's build-worker.yaml")
     return errs
 
 
 REQUIRED_PLATFORMS = ("linux/amd64", "linux/arm64")
-
-
-def build_worker_jobs(root):
-    for p, wf in workflows(root):
-        for jid, job in (wf.get("jobs") or {}).items():
-            if "build-worker.yaml" in str((job or {}).get("uses", "")):
-                yield p, jid, job
 
 
 def check_build_worker_platforms(root, g):
@@ -277,6 +320,7 @@ CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "needs-just-test": check_needs_just_test,
           "needs-build-worker": check_needs_build_worker,
           "build-worker-base-image": check_build_worker_base_image,
+          "build-worker-build-args": check_build_worker_build_args,
           "build-worker-platforms": check_build_worker_platforms,
           "build-worker-merge-group": check_build_worker_merge_group,
           "unit-test-timeout": check_unit_test_timeout}

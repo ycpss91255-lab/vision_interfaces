@@ -1,0 +1,97 @@
+name: Main CI/CD
+
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - 'v*'
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+jobs:
+  call-docker-build:
+    # The build worker checks out and builds; it pushes no image and
+    # touches no package, so the build call stays read-only. A called
+    # workflow can only narrow this grant, never widen it.
+    permissions:
+      contents: read
+    uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
+    with:
+      image_name: vision_interfaces
+      # D15: build for amd64 and arm64 (each on its native runner).
+      platforms: linux/amd64,linux/arm64
+      # Same BASE_IMAGE as setup.toml [[build.args]] (ROS 2 Humble); the
+      # worker otherwise builds from the Dockerfile default ubuntu:24.04.
+      # setup.toml's other build args (TZ, APT_MIRROR_UBUNTU) equal the
+      # Dockerfile ARG defaults, so they are not repeated here.
+      build_args: |
+        BASE_IMAGE=ros:humble-ros-base
+      # A merge_group payload names no head repository, so the worker's
+      # fork guard would skip the build on a queue run. Only maintainers
+      # can enqueue, so a merge group is treated as same-repo, trusted
+      # (base#1587). Ignored on pull_request, where the head repo is known.
+      merge_group_same_repo: 'true'
+
+  call-release:
+    needs: call-docker-build
+    if: startsWith(github.ref, 'refs/tags/')
+    # call-release uses softprops/action-gh-release@v2, which needs
+    # contents: write to create a GitHub Release. A called workflow can
+    # only narrow the grant it is handed, and GitHub Actions' default
+    # GITHUB_TOKEN is read-only, so this grant must live here
+    # (release-worker.yaml declaring it upstream is not enough). It sits on
+    # this job rather than at the workflow scope so call-docker-build does
+    # not inherit a write it never uses.
+    permissions:
+      contents: write
+    uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9
+    with:
+      archive_name_prefix: vision_interfaces
+
+  unit-test:
+    # `just test` (script/local/test.sh): builds the ROS 2 Humble
+    # devel-test image from this checkout (test-tools is built locally
+    # from .base/, no registry pull), then runs test/bats/unit/ in it.
+    runs-on: ubuntu-latest
+    # Cold runner: builds test-tools and the Humble devel-test image from
+    # scratch; stays under build-worker's own 120-minute job timeout.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve the pinned just version
+        id: just-pin
+        run: echo "version=$(./.base/dist/script/base/just-version.sh)" >> "${GITHUB_OUTPUT}"
+
+      - name: Install just (base's pinned, checksum-verified installer)
+        env:
+          JUST_VERSION: ${{ steps.just-pin.outputs.version }}
+        run: ./.base/script/ci/install-just.sh "${JUST_VERSION}"
+
+      - name: just test
+        run: just test
+
+  gate:
+    # The single required check (ycpss91255-lab/.github#77). Runs even
+    # when a needed job failed or was cancelled, and fails unless every
+    # needed job succeeded.
+    name: gate
+    if: always()
+    needs: [unit-test, call-docker-build]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "needs results: ${RESULTS}"
+          for r in ${RESULTS}; do
+            if [ "${r}" != "success" ]; then
+              echo "::error::a needed job finished with '${r}', not success"
+              exit 1
+            fi
+          done

@@ -1,6 +1,6 @@
 # vision_interfaces
 
-vision 系統**提供給使用者的介面**：ROS 2 的訊息與服務定義，以及對應的說明文件（D23）。架構決策見 [vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)。
+vision 系統**提供給使用者的介面**：ROS 2 的訊息定義，以及對應的說明文件（D23）。這裡不定義請求服務：請求由排程器提供（D44、D47）。架構決策見 [vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)。
 
 ## 內容（規劃）
 
@@ -16,4 +16,15 @@ vision 系統**提供給使用者的介面**：ROS 2 的訊息與服務定義，
 
 ## 狀態
 
-佔位中，尚未實作。
+第一版開發中。目前已有以下訊息（package `vision_interfaces`）：
+
+- `RequestHeader`、`Frame`、`Instance`、`SegmentationResult`
+- `Prompt`：**待定**，是否帶 `RequestHeader` 尚未決定
+
+每個型別與欄位的說明在 [doc/msg/](doc/msg/README.md)；標「暫定」或「待定」的地方之後可能調整。比對、3D 幾何與位姿相關的型別尚未加入。
+
+在 ROS 2 Humble 容器內建置並檢查所有型別（需要 Docker 與 `just`）：
+
+```sh
+just test
+```

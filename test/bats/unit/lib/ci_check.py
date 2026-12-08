@@ -4,7 +4,8 @@ ycpss91255-lab/.github#77).
 
 Usage: ci_check.py <repo_root> <check>
   checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
-          | build-worker-base-image | build-worker-platforms | unit-test-timeout
+          | build-worker-base-image | build-worker-platforms
+          | build-worker-merge-group | unit-test-timeout
 
 Contract:
   A job in .github/workflows/*.y[a]ml whose check name is `gate` (its
@@ -27,6 +28,12 @@ Contract:
   Every such job also passes `with.platforms` (comma-separated) that
   includes both linux/amd64 and linux/arm64 (D15): the worker's default
   is linux/amd64 only.
+  When gate's workflow triggers on merge_group, every job in it that
+  calls build-worker.yaml passes `with.merge_group_same_repo: 'true'`
+  (the string). A merge_group payload carries no head repo, so the
+  worker otherwise treats it as a fork PR and skips the build matrix,
+  failing gate in the merge queue. Only maintainers can enqueue, so a
+  merge_group run is a same-repo, trusted source.
   Every job gate needs that runs `just test` sets `timeout-minutes`,
   1..BUILD_WORKER_TIMEOUT (the build worker's own job timeout).
 """
@@ -222,6 +229,30 @@ def check_build_worker_platforms(root, g):
     return errs
 
 
+def check_build_worker_merge_group(root, g):
+    if not g:
+        return ["no job named `gate` in .github/workflows/"]
+    p, wf, _, _ = g
+    if "merge_group" not in triggers(wf):
+        return []
+    errs, calls = [], 0
+    for jid, job in (wf.get("jobs") or {}).items():
+        if "build-worker.yaml" not in str((job or {}).get("uses", "")):
+            continue
+        calls += 1
+        with_ = job.get("with") or {}
+        if "merge_group_same_repo" not in with_:
+            errs.append(f"{p.name}:{jid}: workflow triggers on merge_group but "
+                        f"with.merge_group_same_repo is not set (build-worker "
+                        f"treats merge_group as a fork PR and skips the build)")
+        elif with_["merge_group_same_repo"] != "true":
+            errs.append(f"{p.name}:{jid}: with.merge_group_same_repo="
+                        f"{with_['merge_group_same_repo']!r}, want the string 'true'")
+    if not calls:
+        errs.append(f"{p.name}: no job calls base's build-worker.yaml")
+    return errs
+
+
 def check_unit_test_timeout(root, g):
     if not g:
         return ["no job named `gate` in .github/workflows/"]
@@ -247,6 +278,7 @@ CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "needs-build-worker": check_needs_build_worker,
           "build-worker-base-image": check_build_worker_base_image,
           "build-worker-platforms": check_build_worker_platforms,
+          "build-worker-merge-group": check_build_worker_merge_group,
           "unit-test-timeout": check_unit_test_timeout}
 
 if __name__ == "__main__":

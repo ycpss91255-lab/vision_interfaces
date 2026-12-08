@@ -24,4 +24,4 @@
 | `prompt_name` | `string` | 物體所屬分割結果的提示名稱，等於 [SegmentationResult](SegmentationResult.md) 的 `prompt_name` | 無 | 不適用 | 某個提示的 `name` | 不可省略 |
 | `instance_id` | `uint32` | 物體在該分割結果中的 `instance_id`（見 [Instance](Instance.md)） | 無 | 不適用 | 0 到 4294967295 | 不可省略 |
 | `pose` | `geometry_msgs/Pose` | 物體位姿：`position` 等於 [ObjectGeometry](ObjectGeometry.md) 的 `centroid`；`orientation` 由 `normal` 依 object_pose 參數選的方法產生，繞法向量的旋轉不是量測值（見上方「方向的限制」） | position 為公尺；orientation 為單位四元數 | 相機光學座標系 | position 為有限值；orientation 長度為 1 | 不可省略 |
-| `normal` | `geometry_msgs/Vector3` | 產生 `orientation` 所用的平面單位法向量，朝向相機 | 無（單位向量） | 相機光學座標系 | 長度為 1 | 一定有值；法向量退化時不送出訊息，步驟狀態為 FAILED |
+| `normal` | `geometry_msgs/Vector3` | 產生 `orientation` 所用的平面單位法向量，朝向相機（方向暫定） | 無（單位向量） | 相機光學座標系 | 長度為 1 | 一定有值；法向量退化時不送出訊息，步驟狀態為 FAILED |

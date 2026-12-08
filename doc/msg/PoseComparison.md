@@ -4,7 +4,7 @@
 
 一個物體的量測位姿與目標位姿的差。目標位姿來自 pose_compare 的參數；v1 所有物體共用同一個目標。所有差值都是**量測減目標**，相機座標系（光學座標系，REP 103／105），單位公尺。一則 PoseComparison 是一個物體；同一個請求的所有比較裝在一則 [PoseComparisonArray](PoseComparisonArray.md) 裡送出。PoseComparison 本身不帶請求標頭，屬於哪個請求請看外層 PoseComparisonArray 的 `header`；用 `prompt_name` 與 `instance_id` 對回 [SegmentationResult](SegmentationResult.md) 裡的物體。
 
-v1 只比較位置，沒有 roll／pitch／yaw 欄位；之後的版本會再加入（見 [ObjectPose](ObjectPose.md) 的方向限制）。
+v1 只比較位置，沒有 roll／pitch／yaw 欄位；等 pose_compare#1 決定後在之後的版本加入（見 [ObjectPose](ObjectPose.md) 的方向限制）。
 
 決策出處：[ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)（D25）、[vision_interfaces#1](https://github.com/ycpss91255-lab/vision_interfaces/issues/1)
 

@@ -11,4 +11,4 @@
 | 欄位 | 型別 | 意義 | 單位 | 座標系 | 範圍 | 未提供時的值 |
 |---|---|---|---|---|---|---|
 | `header` | `vision_interfaces/RequestHeader` | 請求標頭（D14）；`poses` 裡的每一則都屬於這個請求（ObjectPose 本身不帶標頭） | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) |
-| `poses` | `vision_interfaces/ObjectPose[]` | 這個請求所有物體的位姿；每個元素見 [ObjectPose](ObjectPose.md) | 無 | 見 [ObjectPose](ObjectPose.md) | 0 個以上 | 失敗時不送出這則訊息，由排程器的步驟狀態回報 FAILED |
+| `poses` | `vision_interfaces/ObjectPose[]` | 這個請求所有物體的位姿；每個元素見 [ObjectPose](ObjectPose.md) | 無 | 見 [ObjectPose](ObjectPose.md) | 0 個以上（例如沒有找到物體時為空陣列；暫定） | 失敗時不送出這則訊息，由排程器的步驟狀態回報 FAILED |

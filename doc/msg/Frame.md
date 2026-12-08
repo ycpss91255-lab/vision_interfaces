@@ -13,7 +13,7 @@
 | `header` | `vision_interfaces/RequestHeader` | 請求標頭（D14） | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) |
 | `color` | `sensor_msgs/Image` | 彩色影像 | pixel | 彩色相機光學座標系（D25） | 任意尺寸 | 不可省略 |
 | `depth` | `sensor_msgs/Image` | 深度影像，已對齊到 `color`：與 `color` 同尺寸、同 `frame_id`、同一幀 | 依 `encoding`：`16UC1` 為毫米，`32FC1` 為公尺（REP 118） | 與 `color` 相同 | 編碼 `16UC1` 或 `32FC1`；請依 `encoding` 判斷 | 單一像素沒有深度時：`16UC1` 為 0，`32FC1` 為 0 或 NaN，都表示無效 |
-| `camera_info` | `sensor_msgs/CameraInfo` | 彩色相機的內參（也適用於已對齊的 `depth`） | 焦距與主點為 pixel | 彩色相機光學座標系 | 與 `color` 同尺寸的內參 | 不可省略 |
+| `camera_info` | `sensor_msgs/CameraInfo` | 彩色相機的內參（也適用於已對齊的 `depth`） | 焦距與主點為 pixel | 彩色相機光學座標系 | `width`、`height` 與 `color` 相同 | 不可省略 |
 
 ## 注意
 

@@ -4,6 +4,7 @@ ycpss91255-lab/.github#77).
 
 Usage: ci_check.py <repo_root> <check>
   checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
+          | build-worker-base-image | unit-test-timeout
 
 Contract:
   A job in .github/workflows/*.y[a]ml whose check name is `gate` (its
@@ -19,11 +20,47 @@ Contract:
       the amd64/arm64 image build, D15).
   The build worker alone does not count: it only runs the image smoke
   tests, not test/bats/unit/.
+  Every job (any workflow) that calls build-worker.yaml passes
+  `with.build_args` (multi-line KEY=VALUE) containing BASE_IMAGE equal
+  to setup.toml's [[build.args]] BASE_IMAGE: the worker builds from the
+  Dockerfile default (ubuntu:24.04) otherwise, so CI would not be Humble.
+  Every job gate needs that runs `just test` sets `timeout-minutes`,
+  1..BUILD_WORKER_TIMEOUT (the build worker's own job timeout).
 """
 import pathlib
 import sys
 
 import yaml
+
+# base build-worker.yaml (v0.43.0-rc9) job timeout-minutes.
+BUILD_WORKER_TIMEOUT = 120
+
+
+def load_toml(path):
+    # Python 3.10 (Humble) has no tomllib; the image ships python3-toml.
+    try:
+        import tomllib
+        with path.open("rb") as f:
+            return tomllib.load(f)
+    except ImportError:
+        import toml
+        return toml.load(str(path))
+
+
+def setup_build_args(root):
+    conf = load_toml(root / "setup.toml")
+    return {a.get("key"): a.get("value") for a in conf.get("build", {}).get("args", [])}
+
+
+def parse_build_args(value):
+    args = {}
+    for line in str(value or "").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        args[k.strip()] = v.strip()
+    return args
 
 
 def workflows(root):
@@ -114,7 +151,7 @@ def check_needs_just_test(root, g):
         return ["no job named `gate` in .github/workflows/"]
     p, jid, needs, needed = gate_needs(g)
     for _, j in needed:
-        if any("just test" in str(s.get("run", "")) for s in (j.get("steps") or [])):
+        if runs_just_test(j):
             return []
     return [f"{p.name}:{jid}: none of the needed jobs {needs} has a step that runs `just test`"]
 
@@ -129,10 +166,57 @@ def check_needs_build_worker(root, g):
     return [f"{p.name}:{jid}: none of the needed jobs {needs} calls base's build-worker.yaml"]
 
 
+def runs_just_test(job):
+    return any("just test" in str(s.get("run", "")) for s in (job.get("steps") or []))
+
+
+def check_build_worker_base_image(root, g):
+    want = setup_build_args(root).get("BASE_IMAGE")
+    if not want:
+        return ["setup.toml has no [[build.args]] BASE_IMAGE"]
+    errs, calls = [], 0
+    for p, wf in workflows(root):
+        for jid, job in (wf.get("jobs") or {}).items():
+            if "build-worker.yaml" not in str((job or {}).get("uses", "")):
+                continue
+            calls += 1
+            got = parse_build_args(((job.get("with") or {}).get("build_args")))
+            if "BASE_IMAGE" not in got:
+                errs.append(f"{p.name}:{jid}: with.build_args has no BASE_IMAGE "
+                            f"(build-worker would use the Dockerfile default, not {want})")
+            elif got["BASE_IMAGE"] != want:
+                errs.append(f"{p.name}:{jid}: with.build_args BASE_IMAGE={got['BASE_IMAGE']} "
+                            f"!= setup.toml BASE_IMAGE={want}")
+    if not calls:
+        errs.append("no job calls base's build-worker.yaml")
+    return errs
+
+
+def check_unit_test_timeout(root, g):
+    if not g:
+        return ["no job named `gate` in .github/workflows/"]
+    p, jid, needs, needed = gate_needs(g)
+    errs, found = [], 0
+    for n, j in needed:
+        if not runs_just_test(j):
+            continue
+        found += 1
+        t = j.get("timeout-minutes")
+        if t is None:
+            errs.append(f"{p.name}:{n}: runs `just test` but sets no timeout-minutes")
+        elif not isinstance(t, int) or isinstance(t, bool) or not 1 <= t <= BUILD_WORKER_TIMEOUT:
+            errs.append(f"{p.name}:{n}: timeout-minutes={t!r}, want an integer 1..{BUILD_WORKER_TIMEOUT}")
+    if not found:
+        errs.append(f"{p.name}:{jid}: none of the needed jobs {needs} runs `just test`")
+    return errs
+
+
 CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "aggregates": check_aggregates,
           "needs-just-test": check_needs_just_test,
-          "needs-build-worker": check_needs_build_worker}
+          "needs-build-worker": check_needs_build_worker,
+          "build-worker-base-image": check_build_worker_base_image,
+          "unit-test-timeout": check_unit_test_timeout}
 
 if __name__ == "__main__":
     root, check = pathlib.Path(sys.argv[1]), sys.argv[2]

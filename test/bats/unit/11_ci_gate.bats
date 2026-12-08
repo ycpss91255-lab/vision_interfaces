@@ -30,3 +30,11 @@ ci_check() {
 @test "ci: gate needs the job that calls base's build-worker (amd64/arm64 build)" {
   ci_check needs-build-worker
 }
+
+@test "ci: build-worker gets BASE_IMAGE from setup.toml via with.build_args" {
+  ci_check build-worker-base-image
+}
+
+@test "ci: the just test job sets timeout-minutes (<= build-worker's 120)" {
+  ci_check unit-test-timeout
+}

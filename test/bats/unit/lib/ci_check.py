@@ -74,7 +74,7 @@ def check_triggers(root, g):
     on = triggers(wf)
     errs = [f"{p.name}: does not trigger on {ev}"
             for ev in ("pull_request", "merge_group") if ev not in on]
-    push = on.get("push", False) if "push" in on else False
+    push = on.get("push")
     if "push" not in on:
         errs.append(f"{p.name}: does not trigger on push")
     elif push and push.get("branches") is not None and "main" not in push["branches"]:
@@ -82,15 +82,17 @@ def check_triggers(root, g):
     return errs
 
 
+def needs_list(job):
+    needs = job.get("needs") or []
+    return [needs] if isinstance(needs, str) else needs
+
+
 def check_aggregates(root, g):
     if not g:
         return ["no job named `gate` in .github/workflows/"]
     p, _, jid, job = g
     errs = []
-    needs = job.get("needs") or []
-    if isinstance(needs, str):
-        needs = [needs]
-    if not needs:
+    if not needs_list(job):
         errs.append(f"{p.name}:{jid}: gate needs no job")
     if "always()" not in str(job.get("if", "")):
         errs.append(f"{p.name}:{jid}: gate lacks `if: always()` (would be skipped, not failed, when a need fails)")
@@ -102,9 +104,7 @@ def check_aggregates(root, g):
 
 def gate_needs(g):
     p, wf, jid, job = g
-    needs = job.get("needs") or []
-    if isinstance(needs, str):
-        needs = [needs]
+    needs = needs_list(job)
     jobs = wf.get("jobs") or {}
     return p, jid, needs, [(n, jobs.get(n) or {}) for n in needs]
 

@@ -23,7 +23,8 @@ REQUIRED_COLUMNS = ["意義", "單位", "座標系", "範圍", "未提供時的�
 # forms in parentheses are what the docs must use): 这這 们們 为為 时時
 # 说說 单單 标標 范範 围圍 图圖 数數 据據 设設 发發 实實 对對 个個 会會
 # 来來 认認 测測 宽寬 长長 结結 识識 请請 点點 应應 么麼 样樣 进進 动動
-# 区區 间間 缩縮 边邊 处處 无無 与與 类類 带帶 坐 (座標系)
+# 区區 间間 缩縮 边邊 处處 无無 与與 类類 带帶. (坐 is not listed: it is
+# valid Traditional Chinese too, even though the docs write 座標系.)
 SIMPLIFIED_ONLY = set("这们为时说单标范围图数据设发实对个会来认测宽长结识请点应么样进动区间缩边处无与类带")
 CJK = re.compile(r"[一-鿿]")
 

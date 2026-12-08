@@ -11,6 +11,8 @@ vision 系統提供給使用者的 ROS 2 訊息型別（package `vision_interfac
 | [Frame](Frame.md) | 一幀相機資料：彩色影像、已對齊的深度影像、相機內參 |
 | [Instance](Instance.md) | 一個分割出來的物體：mask、bbox、信心值 |
 | [SegmentationResult](SegmentationResult.md) | 一個提示的分割結果：所有找到的物體（D38） |
+| [MaskComparison](MaskComparison.md) | 兩個物體 mask 的比較：中心點位移、邊界距離、面積（D40） |
+| [MaskComparisonArray](MaskComparisonArray.md) | 一個請求的所有 mask 比較，每個請求一則（D38） |
 
 ## 共通約定
 

@@ -33,3 +33,15 @@ doc_check() {
   run grep -n '待定' "${VI_SRC}/doc/msg/Prompt.md"
   [ "${status}" -eq 1 ]
 }
+
+# Coordinator decision 2026-12-08 21:25: no items -> no message (StepStatus
+# FAILED); some items fail -> those are skipped, the rest are output, and the
+# skipped ones are listed in StepStatus.detail. Same for every *Array type.
+@test "doc: every *Array doc states the empty / partial-failure policy (StepStatus.detail)" {
+  local f
+  for f in "${VI_SRC}"/doc/msg/*Array.md; do
+    grep -q 'StepStatus.detail' "${f}" || { echo "missing StepStatus.detail: ${f##*/}"; return 1; }
+    grep -q '0 個以上' "${f}" && { echo "still allows an empty array: ${f##*/}"; return 1; }
+  done
+  true
+}

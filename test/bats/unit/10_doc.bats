@@ -28,3 +28,8 @@ doc_check() {
 @test "doc: written in Traditional Chinese" {
   doc_check zh-tw
 }
+
+@test "doc: Prompt is no longer marked 待定 (pending)" {
+  run grep -n '待定' "${VI_SRC}/doc/msg/Prompt.md"
+  [ "${status}" -eq 1 ]
+}

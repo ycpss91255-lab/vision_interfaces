@@ -6,6 +6,7 @@ on:
     tags:
       - 'v*'
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 jobs:
@@ -34,3 +35,47 @@ jobs:
     uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9
     with:
       archive_name_prefix: vision_interfaces
+
+  unit-test:
+    # `just test` (script/local/test.sh): builds the ROS 2 Humble
+    # devel-test image from this checkout (test-tools is built locally
+    # from .base/, no registry pull), then runs test/bats/unit/ in it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve the pinned just version
+        id: just-pin
+        run: echo "version=$(./.base/dist/script/base/just-version.sh)" >> "${GITHUB_OUTPUT}"
+
+      - name: Install just (base's pinned, checksum-verified installer)
+        env:
+          JUST_VERSION: ${{ steps.just-pin.outputs.version }}
+        run: ./.base/script/ci/install-just.sh "${JUST_VERSION}"
+
+      - name: just test
+        run: just test
+
+  gate:
+    # The single required check (ycpss91255-lab/.github#77). Runs even
+    # when a needed job failed or was cancelled, and fails unless every
+    # needed job succeeded.
+    name: gate
+    if: always()
+    needs: [unit-test, call-docker-build]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "needs results: ${RESULTS}"
+          for r in ${RESULTS}; do
+            if [ "${r}" != "success" ]; then
+              echo "::error::a needed job finished with '${r}', not success"
+              exit 1
+            fi
+          done

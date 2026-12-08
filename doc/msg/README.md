@@ -7,12 +7,18 @@ vision 系統提供給使用者的 ROS 2 訊息型別（package `vision_interfac
 | 型別 | 用途 |
 |---|---|
 | [RequestHeader](RequestHeader.md) | 請求標頭：讓同一個請求的 2D、3D 結果彼此對應（D14） |
-| [Prompt](Prompt.md) | 提示：一張參考影像與要找的區域（**待定**） |
+| [Prompt](Prompt.md) | 提示：一張參考影像與要找的區域；以名稱發布，不屬於任何請求 |
 | [Frame](Frame.md) | 一幀相機資料：彩色影像、已對齊的深度影像、相機內參 |
 | [Instance](Instance.md) | 一個分割出來的物體：mask、bbox、信心值 |
 | [SegmentationResult](SegmentationResult.md) | 一個提示的分割結果：所有找到的物體（D38） |
 | [MaskComparison](MaskComparison.md) | 兩個物體 mask 的比較：中心點位移、邊界距離、面積（D40） |
 | [MaskComparisonArray](MaskComparisonArray.md) | 一個請求的所有 mask 比較，每個請求一則（D38） |
+| [ObjectGeometry](ObjectGeometry.md) | 一個物體的 3D 幾何：點雲、中心點、擬合平面（D25） |
+| [ObjectGeometryArray](ObjectGeometryArray.md) | 一個請求的所有物體 3D 幾何，每個請求一則 |
+| [ObjectPose](ObjectPose.md) | 一個物體的位姿與平面法向量（D25） |
+| [ObjectPoseArray](ObjectPoseArray.md) | 一個請求的所有物體位姿，每個請求一則 |
+| [PoseComparison](PoseComparison.md) | 一個物體的量測位姿減目標位姿 |
+| [PoseComparisonArray](PoseComparisonArray.md) | 一個請求的所有位姿比較，每個請求一則 |
 
 ## 共通約定
 

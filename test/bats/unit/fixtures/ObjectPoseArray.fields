@@ -1,0 +1,2 @@
+vision_interfaces/RequestHeader header
+vision_interfaces/ObjectPose[] poses

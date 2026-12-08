@@ -19,10 +19,13 @@ vision 系統**提供給使用者的介面**：ROS 2 的訊息定義，以及對
 第一版開發中。目前已有以下訊息（package `vision_interfaces`）：
 
 - `RequestHeader`、`Frame`、`Instance`、`SegmentationResult`
-- `Prompt`：**待定**，是否帶 `RequestHeader` 尚未決定
+- `Prompt`：以名稱發布的提示，不帶 `RequestHeader`
 - `MaskComparison`、`MaskComparisonArray`：兩個物體 mask 的比較
+- `ObjectGeometry`、`ObjectGeometryArray`：物體的 3D 點雲、中心點與擬合平面
+- `ObjectPose`、`ObjectPoseArray`：物體的位姿與平面法向量
+- `PoseComparison`、`PoseComparisonArray`：量測位姿與目標位姿的差
 
-每個型別與欄位的說明在 [doc/msg/](doc/msg/README.md)；標「暫定」或「待定」的地方之後可能調整。3D 幾何與位姿相關的型別尚未加入。
+每個型別與欄位的說明在 [doc/msg/](doc/msg/README.md)；標「暫定」的地方之後可能調整。
 
 在 ROS 2 Humble 容器內建置並檢查所有型別（需要 Docker 與 `just`）：
 

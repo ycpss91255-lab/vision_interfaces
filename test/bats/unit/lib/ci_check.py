@@ -87,6 +87,13 @@ def workflows(root):
             yield p, (yaml.safe_load(f) or {})
 
 
+def build_worker_jobs(root):
+    for p, wf in workflows(root):
+        for jid, job in (wf.get("jobs") or {}).items():
+            if "build-worker.yaml" in str((job or {}).get("uses", "")):
+                yield p, jid, job
+
+
 def find_gate(root):
     for p, wf in workflows(root):
         for jid, job in (wf.get("jobs") or {}).items():
@@ -192,18 +199,15 @@ def check_build_worker_base_image(root, g):
     if not want:
         return ["setup.toml has no [[build.args]] BASE_IMAGE"]
     errs, calls = [], 0
-    for p, wf in workflows(root):
-        for jid, job in (wf.get("jobs") or {}).items():
-            if "build-worker.yaml" not in str((job or {}).get("uses", "")):
-                continue
-            calls += 1
-            got = parse_build_args(((job.get("with") or {}).get("build_args")))
-            if "BASE_IMAGE" not in got:
-                errs.append(f"{p.name}:{jid}: with.build_args has no BASE_IMAGE "
-                            f"(build-worker would use the Dockerfile default, not {want})")
-            elif got["BASE_IMAGE"] != want:
-                errs.append(f"{p.name}:{jid}: with.build_args BASE_IMAGE={got['BASE_IMAGE']} "
-                            f"!= setup.toml BASE_IMAGE={want}")
+    for p, jid, job in build_worker_jobs(root):
+        calls += 1
+        got = parse_build_args((job.get("with") or {}).get("build_args"))
+        if "BASE_IMAGE" not in got:
+            errs.append(f"{p.name}:{jid}: with.build_args has no BASE_IMAGE "
+                        f"(build-worker would use the Dockerfile default, not {want})")
+        elif got["BASE_IMAGE"] != want:
+            errs.append(f"{p.name}:{jid}: with.build_args BASE_IMAGE={got['BASE_IMAGE']} "
+                        f"!= setup.toml BASE_IMAGE={want}")
     if not calls:
         errs.append("no job calls base's build-worker.yaml")
     return errs
@@ -249,13 +253,6 @@ def check_build_worker_build_args(root, g):
 
 
 REQUIRED_PLATFORMS = ("linux/amd64", "linux/arm64")
-
-
-def build_worker_jobs(root):
-    for p, wf in workflows(root):
-        for jid, job in (wf.get("jobs") or {}).items():
-            if "build-worker.yaml" in str((job or {}).get("uses", "")):
-                yield p, jid, job
 
 
 def check_build_worker_platforms(root, g):

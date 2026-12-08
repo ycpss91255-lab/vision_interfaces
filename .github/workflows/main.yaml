@@ -19,6 +19,8 @@ jobs:
     uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
     with:
       image_name: vision_interfaces
+      # D15: build for amd64 and arm64 (each on its native runner).
+      platforms: linux/amd64,linux/arm64
       # Same BASE_IMAGE as setup.toml [[build.args]] (ROS 2 Humble); the
       # worker otherwise builds from the Dockerfile default ubuntu:24.04.
       # setup.toml's other build args (TZ, APT_MIRROR_UBUNTU) equal the

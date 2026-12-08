@@ -27,7 +27,7 @@ ci_check() {
   ci_check needs-just-test
 }
 
-@test "ci: gate needs the job that calls base's build-worker (amd64/arm64 build)" {
+@test "ci: gate needs a job that calls base's build-worker.yaml" {
   ci_check needs-build-worker
 }
 

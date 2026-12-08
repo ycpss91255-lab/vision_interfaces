@@ -16,8 +16,8 @@ Contract:
   the template ci-rollup pattern).
   Among the needed jobs, BOTH:
     - one with a step that runs `just test` (test/bats/unit/); and
-    - one that calls base's docker build worker (build-worker.yaml,
-      the amd64/arm64 image build, D15).
+    - one that calls base's docker build worker (build-worker.yaml;
+      which platforms it builds is a separate check, below).
   The build worker alone does not count: it only runs the image smoke
   tests, not test/bats/unit/.
   Every job (any workflow) that calls build-worker.yaml passes

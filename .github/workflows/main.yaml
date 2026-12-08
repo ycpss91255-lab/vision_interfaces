@@ -21,12 +21,15 @@ jobs:
       image_name: vision_interfaces
       # D15: build for amd64 and arm64 (each on its native runner).
       platforms: linux/amd64,linux/arm64
-      # Same BASE_IMAGE as setup.toml [[build.args]] (ROS 2 Humble); the
-      # worker otherwise builds from the Dockerfile default ubuntu:24.04.
-      # setup.toml's other build args (TZ, APT_MIRROR_UBUNTU) equal the
-      # Dockerfile ARG defaults, so they are not repeated here.
+      # Every setup.toml [[build.args]] value that differs from the
+      # Dockerfile ARG default, so CI builds what `just test` builds:
+      # BASE_IMAGE (ros_node-rs's shared Humble + Rust image; the default
+      # is ubuntu:24.04) and APT_MIRROR_UBUNTU (base#2590 workaround, see
+      # setup.toml). TZ equals the Dockerfile default and APT_MIRROR_DEBIAN
+      # is not an ARG of this Dockerfile, so neither is repeated.
       build_args: |
-        BASE_IMAGE=ros:humble-ros-base
+        BASE_IMAGE=ghcr.io/ycpss91255-lab/ros_node-rs:main-rust-base
+        APT_MIRROR_UBUNTU=archive.ubuntu.com
       # A merge_group payload names no head repository, so the worker's
       # fork guard would skip the build on a queue run. Only maintainers
       # can enqueue, so a merge group is treated as same-repo, trusted

@@ -2,9 +2,18 @@
 
 `vision_interfaces/msg/MaskComparisonArray`
 
-一個請求的所有 mask 比較結果。每個請求只送一則，裡面包含所有配對（D38；預設把所有物體兩兩配對，配對範圍暫定），所以收到這則訊息就代表該請求的比較已經收齊。
+一個請求的所有 mask 比較結果。每個請求只送一則，裡面包含所有配對，所以收到這則訊息就代表該請求的比較已經收齊。
 
-決策出處：[ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)（D38、D40）；暫定事項追蹤於 [vision_interfaces#1](https://github.com/ycpss91255-lab/vision_interfaces/issues/1)。
+## 配對方式
+
+配對方式由 mask_compare 的 config 選擇（D38）：
+
+- **全部配對（預設）**：只做跨提示的配對。`prompt_name_a` 提示的每個物體各與 `prompt_name_b` 提示的每個物體配一次，共 N × M 對；同一個提示內的物體不互相配對。順序是外層 A、內層 B，各自依分割結果中 `instances` 的順序。
+- **best_confidence**：兩邊各取 `confidence` 最高的物體，只輸出 1 對。
+
+沒有前景像素的物體不算在內（見 [MaskComparison](MaskComparison.md)）。
+
+決策出處：[ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)（D38、D40）。
 
 ## 欄位
 

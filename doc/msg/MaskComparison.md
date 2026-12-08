@@ -2,7 +2,7 @@
 
 `vision_interfaces/msg/MaskComparison`
 
-兩個物體 mask（A 與 B）的比較結果：中心點、中心點位移、邊界距離與面積。一則 MaskComparison 是一組配對；同一個請求的所有配對裝在一則 [MaskComparisonArray](MaskComparisonArray.md) 裡送出。
+兩個物體 mask（A 與 B）的比較結果：中心點、中心點位移、邊界距離與面積。一則 MaskComparison 是一組配對；同一個請求的所有配對裝在一則 [MaskComparisonArray](MaskComparisonArray.md) 裡送出。MaskComparison 本身不帶請求標頭：它只會出現在 MaskComparisonArray 裡，屬於哪個請求（D14 的 `request_id` 對應）請看外層 MaskComparisonArray 的 `header`。
 
 決策出處：[ycpss91255-lab/vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)（D38、D40）。
 
@@ -31,7 +31,6 @@
 
 | 欄位 | 型別 | 意義 | 單位 | 座標系 | 範圍 | 未提供時的值 |
 |---|---|---|---|---|---|---|
-| `header` | `vision_interfaces/RequestHeader` | 請求標頭，與外層 [MaskComparisonArray](MaskComparisonArray.md) 的 `header` 相同（D14） | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) |
 | `prompt_name_a` | `string` | A 所屬分割結果的提示名稱，等於 [SegmentationResult](SegmentationResult.md) 的 `prompt_name` | 無 | 不適用 | 某個提示的 `name` | 不可省略 |
 | `instance_id_a` | `uint32` | A 在該分割結果中的 `instance_id`（見 [Instance](Instance.md)） | 無 | 不適用 | 0 到 4294967295 | 不可省略 |
 | `prompt_name_b` | `string` | B 所屬分割結果的提示名稱，等於 [SegmentationResult](SegmentationResult.md) 的 `prompt_name` | 無 | 不適用 | 某個提示的 `name` | 不可省略 |

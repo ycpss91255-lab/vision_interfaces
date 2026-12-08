@@ -1,6 +1,6 @@
 # vision_interfaces
 
-vision 系統**提供給使用者的介面**：ROS 2 的訊息與服務定義，以及對應的說明文件（D23）。架構決策見 [vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)。
+vision 系統**提供給使用者的介面**：ROS 2 的訊息定義，以及對應的說明文件（D23）。這裡不定義請求服務：請求由排程器提供（D44、D47）。架構決策見 [vision_system#1](https://github.com/ycpss91255-lab/vision_system/issues/1)。
 
 ## 內容（規劃）
 

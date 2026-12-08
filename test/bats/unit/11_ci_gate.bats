@@ -35,6 +35,10 @@ ci_check() {
   ci_check build-worker-base-image
 }
 
+@test "ci: build-worker build_args carry every setup.toml build arg that differs from the Dockerfile ARG default" {
+  ci_check build-worker-build-args
+}
+
 @test "ci: build-worker builds both linux/amd64 and linux/arm64 (D15)" {
   ci_check build-worker-platforms
 }

@@ -6,9 +6,9 @@ VI_WS="${VI_WS:-/tmp/vi_ws}"
 VI_FIXTURES="${BATS_TEST_DIRNAME}/fixtures"
 export VI_SRC VI_WS
 
-# colcon build this repo once per container run; every spec file calls
-# this from setup_file, the first one does the work and records the
-# exit status + log, the rest reuse them.
+# colcon build this repo once per container run; every interface spec
+# file calls this from setup_file, the first one does the work and
+# records the exit status + log, the rest reuse them.
 vi_build_once() {
   if [[ ! -f "${VI_WS}/build.status" ]]; then
     mkdir -p "${VI_WS}"

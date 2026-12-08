@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # `just test`: everything runs in Docker, nothing is built on the host.
-#   1. build the devel-test image (ROS 2 Humble + bats, via base build.sh)
-#   2. in that image: colcon build this repo's package, then run
-#      test/bats/unit/ (the bats specs do the colcon build themselves,
-#      into a scratch dir inside the container, so the bind mount stays
-#      read-only and no build/ install/ log/ lands in the repo).
+#   1. build the devel-test image via base build.sh (ROS 2 Humble from
+#      setup.toml's BASE_IMAGE build arg, plus bats)
+#   2. in that image, run the bats specs under test/bats/unit/. The specs
+#      colcon build the package themselves, into a scratch dir inside the
+#      container, so the bind mount stays read-only and no build/
+#      install/ log/ lands in the repo.
 # Extra args are passed to bats, e.g. `just test --filter Instance`.
 set -euo pipefail
 

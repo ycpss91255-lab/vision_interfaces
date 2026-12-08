@@ -23,6 +23,10 @@ ci_check() {
   ci_check aggregates
 }
 
-@test "ci: gate needs a job that runs just test (or base's docker build worker)" {
-  ci_check needs-test
+@test "ci: gate needs a job that runs just test (test/bats/unit/)" {
+  ci_check needs-just-test
+}
+
+@test "ci: gate needs the job that calls base's build-worker (amd64/arm64 build)" {
+  ci_check needs-build-worker
 }

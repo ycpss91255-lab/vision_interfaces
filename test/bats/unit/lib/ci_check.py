@@ -3,7 +3,7 @@
 ycpss91255-lab/.github#77).
 
 Usage: ci_check.py <repo_root> <check>
-  checks: exists | triggers | aggregates | needs-test
+  checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
 
 Contract:
   A job in .github/workflows/*.y[a]ml whose check name is `gate` (its
@@ -13,8 +13,12 @@ Contract:
   It needs >= 1 job, runs `if: always()`, and fails unless every needed
   result is success (reads needs.*.result and compares with success,
   the template ci-rollup pattern).
-  At least one needed job runs `just test` or calls base's docker
-  build worker (build-worker.yaml).
+  Among the needed jobs, BOTH:
+    - one with a step that runs `just test` (test/bats/unit/); and
+    - one that calls base's docker build worker (build-worker.yaml,
+      the amd64/arm64 image build, D15).
+  The build worker alone does not count: it only runs the image smoke
+  tests, not test/bats/unit/.
 """
 import pathlib
 import sys
@@ -96,25 +100,39 @@ def check_aggregates(root, g):
     return errs
 
 
-def check_needs_test(root, g):
-    if not g:
-        return ["no job named `gate` in .github/workflows/"]
+def gate_needs(g):
     p, wf, jid, job = g
     needs = job.get("needs") or []
     if isinstance(needs, str):
         needs = [needs]
     jobs = wf.get("jobs") or {}
-    for n in needs:
-        j = jobs.get(n) or {}
-        if "build-worker.yaml" in str(j.get("uses", "")):
-            return []
+    return p, jid, needs, [(n, jobs.get(n) or {}) for n in needs]
+
+
+def check_needs_just_test(root, g):
+    if not g:
+        return ["no job named `gate` in .github/workflows/"]
+    p, jid, needs, needed = gate_needs(g)
+    for _, j in needed:
         if any("just test" in str(s.get("run", "")) for s in (j.get("steps") or [])):
             return []
-    return [f"{p.name}:{jid}: none of the needed jobs {needs} runs `just test` or base's build-worker"]
+    return [f"{p.name}:{jid}: none of the needed jobs {needs} has a step that runs `just test`"]
+
+
+def check_needs_build_worker(root, g):
+    if not g:
+        return ["no job named `gate` in .github/workflows/"]
+    p, jid, needs, needed = gate_needs(g)
+    for _, j in needed:
+        if "build-worker.yaml" in str(j.get("uses", "")):
+            return []
+    return [f"{p.name}:{jid}: none of the needed jobs {needs} calls base's build-worker.yaml"]
 
 
 CHECKS = {"exists": check_exists, "triggers": check_triggers,
-          "aggregates": check_aggregates, "needs-test": check_needs_test}
+          "aggregates": check_aggregates,
+          "needs-just-test": check_needs_just_test,
+          "needs-build-worker": check_needs_build_worker}
 
 if __name__ == "__main__":
     root, check = pathlib.Path(sys.argv[1]), sys.argv[2]

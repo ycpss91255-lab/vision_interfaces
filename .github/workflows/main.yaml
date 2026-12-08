@@ -27,6 +27,11 @@ jobs:
       # Dockerfile ARG defaults, so they are not repeated here.
       build_args: |
         BASE_IMAGE=ros:humble-ros-base
+      # A merge_group payload names no head repository, so the worker's
+      # fork guard would skip the build on a queue run. Only maintainers
+      # can enqueue, so a merge group is treated as same-repo, trusted
+      # (base#1587). Ignored on pull_request, where the head repo is known.
+      merge_group_same_repo: 'true'
 
   call-release:
     needs: call-docker-build

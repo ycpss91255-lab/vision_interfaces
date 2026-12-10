@@ -16,6 +16,11 @@ HASH_NAMES = {
 HASH_EXTS = {".sh", ".bash", ".bats", ".yaml", ".yml", ".toml", ".msg", ".just", ".cmake"}
 TRAILING_EXTS = {".msg", ".yaml", ".yml", ".toml"}
 DIRECTIVE_PREFIXES = ("# syntax=", "# hadolint ", "# shellcheck ", "# bats ")
+TEMPLATE_MARKERS = {
+    "# managed by template (do not remove)",
+    "# managed by template: line endings begin (do not remove)",
+    "# managed by template: line endings end (do not remove)",
+}
 
 
 def tracked_files(root):
@@ -112,7 +117,7 @@ def allowed_hash(lineno, stripped, path):
         return True
     if stripped.startswith("#!") and kind_is_just(path):
         return True
-    if "SPDX-" in stripped:
+    if "SPDX-" in stripped or stripped in TEMPLATE_MARKERS:
         return True
     return stripped.startswith(DIRECTIVE_PREFIXES)
 

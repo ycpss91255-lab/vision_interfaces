@@ -24,6 +24,7 @@ plant() {
   plant lib/m.py '"""doc"""\nx = 1  # note\ndef f():\n    """doc"""\n'
   plant src/main.rs '//! doc\n/// doc\nfn main() { let s = "//x"; } /* note */\n'
   plant config/.gitkeep 'note\n'
+  plant .gitignore '# managed by someone\nx\n'
   run python3 -I "${CHECK}" "${BATS_TEST_TMPDIR}/repo"
   [ "${status}" -eq 1 ]
   [[ "${output}" == *"script/a.sh:2: # note"* ]]
@@ -38,7 +39,8 @@ plant() {
   [[ "${output}" == *"src/main.rs:2: /// doc"* ]]
   [[ "${output}" == *"src/main.rs:3: /* note */"* ]]
   [[ "${output}" == *"config/.gitkeep:1: note"* ]]
-  [[ "${output}" == *"total: 12"* ]]
+  [[ "${output}" == *".gitignore:1: # managed by someone"* ]]
+  [[ "${output}" == *"total: 13"* ]]
 }
 
 @test "comments: the checker allows tool directives and skips .base/, symlinks and ignored files" {
@@ -47,7 +49,8 @@ plant() {
   plant msg/A.msg '# SPDX-License-Identifier: Apache-2.0\nstring s "a # b"\n'
   plant config/.gitkeep ''
   plant .base/x.sh '# vendored\n'
-  plant .gitignore 'compose.yaml\n'
+  plant .gitignore '# managed by template (do not remove)\ncompose.yaml\n'
+  plant .gitattributes '# managed by template: line endings begin (do not remove)\n* text=auto eol=lf\n# managed by template: line endings end (do not remove)\n'
   plant compose.yaml '# generated\n'
   ln -s .base/x.sh "${BATS_TEST_TMPDIR}/repo/link.sh"
   run python3 -I "${CHECK}" "${BATS_TEST_TMPDIR}/repo"

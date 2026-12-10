@@ -1,5 +1,3 @@
-# Pin the image name: under ~/vision_ws the default rules resolve to
-# "vision" (suffix:_ws), which every repo in the workspace would share.
 [[image.rules]]
 rule = "string:vision_interfaces"
 
@@ -16,12 +14,6 @@ rule = "@basename"
 target_arch = ""
 network = "auto"
 
-# Workaround for base#2590: the sys stage's
-# `sed s@archive.ubuntu.com@${APT_MIRROR_UBUNTU}@g` is not idempotent, and
-# BASE_IMAGE below already points apt at tw.archive.ubuntu.com, so a
-# second rewrite would yield tw.tw.archive.ubuntu.com. archive.ubuntu.com
-# makes the sed a no-op; apt still uses the image's own tw mirror.
-# Restore "tw.archive.ubuntu.com" once base#2590 is fixed.
 [[build.args]]
 key = "APT_MIRROR_UBUNTU"
 value = "archive.ubuntu.com"
@@ -34,14 +26,6 @@ value = "mirror.twds.com.tw"
 key = "TZ"
 value = "Asia/Taipei"
 
-# ros_node-rs's shared image for downstream repos: the ros:humble-ros-base
-# (ROS 2 Humble, Ubuntu 22.04) sys layer plus Rust 1.85,
-# rosidl_generator_rs and colcon-cargo / colcon-ros-cargo. It is needed
-# for issue #1's Rust bindings check (test/bats/unit/06_rust_consumer);
-# ros-base alone has no cargo. It ends as root with no user layer, so the
-# sys stage's apt / useradd run unchanged. Set here, not as the
-# Dockerfile's ARG default, so `just base upgrade` can refresh the
-# template-owned Dockerfile without losing it.
 [[build.args]]
 key = "BASE_IMAGE"
 value = "ghcr.io/ycpss91255-lab/ros_node-rs:main-rust-base"

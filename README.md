@@ -24,6 +24,7 @@ vision 系統**提供給使用者的介面**：ROS 2 的訊息定義，以及對
 - `ObjectGeometry`、`ObjectGeometryArray`：物體的 3D 點雲、中心點與擬合平面
 - `ObjectPose`、`ObjectPoseArray`：物體的位姿與平面法向量
 - `PoseComparison`、`PoseComparisonArray`：量測位姿與目標位姿的差
+- `MarkOffset`、`MarkOffsetResult`：mark 量測位置與目標位置的差；`MarkOffsetResult` 一律發布
 
 每個型別與欄位的說明在 [doc/msg/](doc/msg/README.md)；標「暫定」的地方之後可能調整。
 

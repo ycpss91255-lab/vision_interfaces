@@ -22,6 +22,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ObjectPoseArray.msg"
   "msg/PoseComparison.msg"
   "msg/PoseComparisonArray.msg"
+  "msg/MarkOffset.msg"
+  "msg/MarkOffsetResult.msg"
   DEPENDENCIES builtin_interfaces sensor_msgs geometry_msgs shape_msgs
 )
 

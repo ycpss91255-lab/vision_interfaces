@@ -15,7 +15,9 @@
 ## 失敗與 NaN
 
 - 失敗時，各 mark 的數值欄位一律為 NaN，沒有任何欄位以 0 代表失敗（細節見 [MarkOffset](MarkOffset.md)）。
-- 深度輔助的結果不一致不算失敗：只設該 mark 的 `depth_check` 並寫進 `reason`，不影響 `status`。
+- 不論 `status` 為何，`marks` 的形狀都一樣：每個啟用的 mark 一筆，順序為 mark_a，啟用時再加 mark_b。下游不必依 `status` 分別處理。
+- `STATUS_INPUT_INVALID` 時，每個 mark 的 `prompt_name` 照填，所有浮點欄位為 NaN，`depth_check` 為 `DEPTH_NOT_RUN`。
+- 深度輔助的結果不一致不算失敗：`status` 仍是 `STATUS_OK`，該 mark 的 `depth_check` 為 `DEPTH_DISAGREES`，`reason` 寫說明。
 - 這則訊息不合成多個 mark 的結果；需要時由上層處理。
 
 ## 座標系
@@ -34,7 +36,7 @@
 | 欄位 | 型別 | 意義 | 單位 | 座標系 | 範圍 | 未提供時的值 |
 |---|---|---|---|---|---|---|
 | `header` | `vision_interfaces/RequestHeader` | 請求標頭；`frame_id` 是 `marks` 所有差值的實際輸出座標系 | 見 [RequestHeader](RequestHeader.md) | `frame_id` 為 body 或相機光學座標系（見上方「座標系」） | 見 [RequestHeader](RequestHeader.md) | 見 [RequestHeader](RequestHeader.md) |
-| `marks` | `vision_interfaces/MarkOffset[]` | 每個啟用的 mark 一筆，順序固定（先 mark_a，啟用時再加 mark_b）；每個元素見 [MarkOffset](MarkOffset.md) | 無 | 見 [MarkOffset](MarkOffset.md) | 1 到 2 個 | 不可省略；失敗時仍包含每個啟用的 mark，數值欄位為 NaN |
+| `marks` | `vision_interfaces/MarkOffset[]` | 每個啟用的 mark 一筆，順序固定（先 mark_a，啟用時再加 mark_b）；每個元素見 [MarkOffset](MarkOffset.md) | 無 | 見 [MarkOffset](MarkOffset.md) | 1 到 2 個 | 不可省略；任何 `status` 下都是每個啟用的 mark 一筆（見「失敗與 NaN」） |
 | `status` | `uint8` | 整體結果，值為下方的 `STATUS_*` 常數 | 無 | 不適用 | 0 到 5（`STATUS_*`） | 不可省略 |
 | `reason` | `string` | 結果的說明；status 不是 OK 時寫失敗原因，深度不一致時也寫在這裡 | 無 | 不適用 | 任意字串 | `STATUS_OK` 且沒有需要說明的事時為空字串 |
 

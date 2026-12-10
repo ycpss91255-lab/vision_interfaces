@@ -3,6 +3,7 @@ import ast
 import fnmatch
 import io
 import os
+import re
 import subprocess
 import sys
 import tokenize
@@ -15,7 +16,12 @@ HASH_NAMES = {
 }
 HASH_EXTS = {".sh", ".bash", ".bats", ".yaml", ".yml", ".toml", ".msg", ".just", ".cmake"}
 TRAILING_EXTS = {".msg", ".yaml", ".yml", ".toml"}
-DIRECTIVE_PREFIXES = ("# syntax=", "# hadolint ", "# shellcheck ", "# bats ")
+DIRECTIVE = re.compile(
+    r"# (?:syntax="
+    r"|shellcheck (?:disable|enable|source|shell)="
+    r"|hadolint (?:global )?(?:ignore|shell)="
+    r"|bats (?:file_tags|test_tags)=)"
+)
 TEMPLATE_MARKERS = {
     "# managed by template (do not remove)",
     "# managed by template: line endings begin (do not remove)",
@@ -119,7 +125,7 @@ def allowed_hash(lineno, stripped, path):
         return True
     if "SPDX-" in stripped or stripped in TEMPLATE_MARKERS:
         return True
-    return stripped.startswith(DIRECTIVE_PREFIXES)
+    return DIRECTIVE.match(stripped) is not None
 
 
 def kind_is_just(path):

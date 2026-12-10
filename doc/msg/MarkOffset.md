@@ -11,7 +11,7 @@
 - 座標系由外層 `header.frame_id` 決定，可能是 body 或相機光學座標系（見 [MarkOffsetResult](MarkOffsetResult.md)）。
 - body 座標系依 REP 103：x 向前、y 向左、z 向上。
 - v2 只填影像平面上的兩軸，另一軸為 NaN：body 時填 `dy`、`dz`（`dx` 為 NaN）；光學座標系時填 `dx`、`dy`（`dz` 為 NaN）。之後加入另一軸時直接填值，不改欄位。深度輔助的差值（`dx_depth`、`dy_depth`、`dz_depth`）同樣適用。
-- 尚未提供 roll／pitch／yaw；等 pose_compare#1 決定後在之後的版本加入欄位。
+- 尚未提供 roll／pitch／yaw；等 ycpss91255-lab/pose_compare#1 決定後在之後的版本加入欄位。
 
 ## 失敗與 NaN
 

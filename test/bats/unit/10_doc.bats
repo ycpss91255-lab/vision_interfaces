@@ -1,8 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 acceptance: doc/ explains every type and every field.
-# The exact contract (table columns, index, Traditional Chinese) is in
-# lib/doc_check.py. Types are enumerated from msg/*.msg, so a new type
-# is required to have docs without touching this file.
 
 setup() {
   load test_helper
@@ -34,9 +30,6 @@ doc_check() {
   [ "${status}" -eq 1 ]
 }
 
-# Coordinator decision 2026-12-08 21:25: no items -> no message (StepStatus
-# FAILED); some items fail -> those are skipped, the rest are output, and the
-# skipped ones are listed in StepStatus.detail. Same for every *Array type.
 @test "doc: every *Array doc states the empty / partial-failure policy (StepStatus.detail)" {
   local f
   for f in "${VI_SRC}"/doc/msg/*Array.md; do

@@ -1,7 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 second slice: vision_interfaces/msg/ObjectPoseArray.
-# Expected top-level fields (type + name, in order): fixtures/ObjectPoseArray.fields
-# Element type fields: fixtures/ObjectPose.fields
 
 setup_file() {
   load test_helper

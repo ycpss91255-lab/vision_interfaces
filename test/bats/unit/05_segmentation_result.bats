@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 first slice: vision_interfaces/msg/SegmentationResult.
-# Expected top-level fields (type + name, in order): fixtures/SegmentationResult.fields
 
 setup_file() {
   load test_helper

@@ -49,3 +49,24 @@ doc_check() {
 @test "doc: every msg constant is mentioned in its doc, and none is taken for a field" {
   doc_check constants
 }
+
+@test "doc: MarkOffset and MarkOffsetResult docs list every constant in their fixtures" {
+  local t doc name
+  for t in MarkOffset MarkOffsetResult; do
+    doc="${VI_SRC}/doc/msg/${t}.md"
+    [ -f "${doc}" ] || { echo "missing doc/msg/${t}.md"; return 1; }
+    while read -r _ name; do
+      name="${name%%=*}"
+      grep -q "${name}" "${doc}" || { echo "${t}: constant not documented: ${name}"; return 1; }
+    done <"${VI_FIXTURES}/${t}.constants"
+  done
+}
+
+@test "doc: MarkOffsetResult states 一律發布 as an exception to the *Array rule, and NaN on failure" {
+  local doc="${VI_SRC}/doc/msg/MarkOffsetResult.md"
+  [ -f "${doc}" ] || { echo "missing doc/msg/MarkOffsetResult.md"; return 1; }
+  grep -q '一律發布' "${doc}" || { echo "no 一律發布"; return 1; }
+  grep -q '例外' "${doc}" || { echo "no 例外"; return 1; }
+  grep -q 'Array' "${doc}" || { echo "no reference to the *Array rule"; return 1; }
+  grep -q '失敗.*NaN' "${doc}" || { echo "no line with 失敗 … NaN"; return 1; }
+}

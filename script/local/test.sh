@@ -6,7 +6,13 @@ cd "${repo_root}"
 
 ./script/build.sh test
 
-exec docker compose --env-file .env.generated --profile test run --rm -T --no-deps \
+network="vi-test-$$-$(date +%s%N)"
+docker network create --driver bridge "${network}" >/dev/null
+trap 'docker network rm "${network}" >/dev/null' EXIT
+
+status=0
+NETWORK_MODE="${network}" IPC_MODE=private \
+  docker compose --env-file .env.generated --profile test run --rm -T --no-deps \
   -v "${repo_root}:/src/vision_interfaces:ro" \
   -e VI_SRC=/src/vision_interfaces \
   -e VI_WS=/tmp/vi_ws \
@@ -14,4 +20,5 @@ exec docker compose --env-file .env.generated --profile test run --rm -T --no-de
   -e VI_HOST_IPC_NS="$(readlink /proc/self/ns/ipc)" \
   test \
   bash -c 'source /opt/ros/humble/setup.bash && exec bats --print-output-on-failure "$@" "${VI_SRC}/test/bats/unit"' \
-  bats "$@"
+  bats "$@" || status=$?
+exit "${status}"

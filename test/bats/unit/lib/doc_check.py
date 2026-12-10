@@ -2,7 +2,7 @@
 """Doc coverage checks for vision_interfaces (issue #1 acceptance).
 
 Usage: doc_check.py <repo_root> <check>
-  checks: files | fields | index | zh-tw
+  checks: files | fields | index | zh-tw | constants
 
 Contract the docs must meet (one file per message type):
   doc/msg/<Type>.md   for every msg/<Type>.msg
@@ -27,18 +27,27 @@ REQUIRED_COLUMNS = ["意義", "單位", "座標系", "範圍", "未提供時的�
 # valid Traditional Chinese too, even though the docs write 座標系.)
 SIMPLIFIED_ONLY = set("这们为时说单标范围图数据设发实对个会来认测宽长结识请点应么样进动区间缩边处无与类带")
 CJK = re.compile(r"[一-鿿]")
+CONSTANT = re.compile(r"^\S+\s+([A-Za-z_]\w*)\s*=")
 
 
 def msg_types(root):
     return sorted(p.stem for p in (root / "msg").glob("*.msg"))
 
 
+def msg_lines(root, t):
+    for line in (root / "msg" / f"{t}.msg").read_text(encoding="utf-8").splitlines():
+        yield line.split("#", 1)[0].strip()
+
+
+def msg_constants(root, t):
+    return [m.group(1) for m in map(CONSTANT.match, msg_lines(root, t)) if m]
+
+
 def msg_fields(root, t):
     fields = []
-    for line in (root / "msg" / f"{t}.msg").read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
+    for line in msg_lines(root, t):
         parts = line.split()
-        if len(parts) < 2 or "=" in parts[1]:  # blank / comment / constant
+        if len(parts) < 2 or CONSTANT.match(line):  # blank / comment / constant
             continue
         fields.append(parts[1])
     return fields
@@ -147,8 +156,28 @@ def check_zh_tw(root):
     return errs
 
 
+def check_constants(root):
+    errs = []
+    for t in msg_types(root):
+        consts = msg_constants(root, t)
+        for c in sorted(set(consts) & set(msg_fields(root, t))):
+            errs.append(f"{t}: constant '{c}' is parsed as a field")
+        if not consts:
+            continue
+        doc = root / "doc" / "msg" / f"{t}.md"
+        if not doc.is_file():
+            errs.append(f"{t}: missing doc/msg/{t}.md (constants {consts})")
+            continue
+        text = doc.read_text(encoding="utf-8")
+        for c in consts:
+            if c not in text:
+                errs.append(f"{t}: constant '{c}' not mentioned in doc/msg/{t}.md")
+    return errs
+
+
 CHECKS = {"files": check_files, "fields": check_fields,
-          "index": check_index, "zh-tw": check_zh_tw}
+          "index": check_index, "zh-tw": check_zh_tw,
+          "constants": check_constants}
 
 if __name__ == "__main__":
     root, check = pathlib.Path(sys.argv[1]), sys.argv[2]

@@ -45,3 +45,7 @@ doc_check() {
   done
   true
 }
+
+@test "doc: every msg constant is mentioned in its doc, and none is taken for a field" {
+  doc_check constants
+}

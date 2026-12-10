@@ -45,7 +45,7 @@ vi_top_level_fields() {
     /^[ \t]/ { next }                 # nested definition
     { sub(/#.*/, "") }                 # comment
     NF < 2 { next }
-    $2 ~ /=/ { next }                  # constant
+    /^[^ \t]+[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*=/ { next }  # constant
     {
       t = $1; base = t; suffix = ""
       if (match(base, /\[.*\]$/)) { suffix = substr(base, RSTART); base = substr(base, 1, RSTART - 1) }
@@ -66,4 +66,32 @@ assert_fields_match_fixture() {
   }
   diff -u --label "expected ${type}" --label "actual ${type}" \
     "${VI_FIXTURES}/${type}.fields" <(printf '%s\n' "${actual}")
+}
+
+vi_constants() {
+  local type="$1" shown
+  shown="$(ros2 interface show "vision_interfaces/msg/${type}")" || return
+  awk '
+    /^[ \t]/ { next }
+    { sub(/#.*/, "") }
+    !/^[^ \t]+[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*=/ { next }
+    {
+      t = $1
+      rest = substr($0, length(t) + 1)
+      eq = index(rest, "=")
+      name = substr(rest, 1, eq - 1); val = substr(rest, eq + 1)
+      gsub(/^[ \t]+|[ \t]+$/, "", name); gsub(/^[ \t]+|[ \t]+$/, "", val)
+      print t " " name "=" val
+    }
+  ' <<<"${shown}"
+}
+
+assert_constants_match_fixture() {
+  local type="$1" actual
+  actual="$(vi_constants "${type}")" || {
+    echo "ros2 interface show vision_interfaces/msg/${type} failed" >&2
+    return 1
+  }
+  diff -u --label "expected ${type} constants" --label "actual ${type} constants" \
+    "${VI_FIXTURES}/${type}.constants" <(printf '%s\n' "${actual}")
 }

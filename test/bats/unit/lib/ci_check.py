@@ -1,60 +1,14 @@
 #!/usr/bin/env python3
-"""CI required-check (`gate`) checks for vision_interfaces (issue #1,
-ycpss91255-lab/.github#77).
-
-Usage: ci_check.py <repo_root> <check>
-  checks: exists | triggers | aggregates | needs-just-test | needs-build-worker
-          | build-worker-base-image | build-worker-build-args | build-worker-platforms
-          | build-worker-merge-group | unit-test-timeout
-
-Contract:
-  A job in .github/workflows/*.y[a]ml whose check name is `gate` (its
-  `name:`, or its id when it has no name). It is a plain job (runs-on),
-  not a reusable-workflow call, so the check name is exactly `gate`.
-  Its workflow triggers on pull_request, push to main, merge_group.
-  It needs >= 1 job, runs `if: always()`, and fails unless every needed
-  result is success (reads needs.*.result and compares with success,
-  the template ci-rollup pattern).
-  Among the needed jobs, BOTH:
-    - one with a step that runs `just test` (test/bats/unit/); and
-    - one that calls base's docker build worker (build-worker.yaml;
-      which platforms it builds is a separate check, below).
-  The build worker alone does not count: it only runs the image smoke
-  tests, not test/bats/unit/.
-  Every job (any workflow) that calls build-worker.yaml passes
-  `with.build_args` (multi-line KEY=VALUE) containing BASE_IMAGE equal
-  to setup.toml's [[build.args]] BASE_IMAGE: the worker builds from the
-  Dockerfile default (ubuntu:24.04) otherwise, so CI would not be Humble.
-  More generally, every setup.toml [[build.args]] key that the Dockerfile
-  declares (`ARG KEY` / `ARG KEY=default`) and whose setup.toml value
-  differs from the Dockerfile default (or has none) must appear in that
-  `with.build_args` with the same value: local builds (build.sh) apply
-  setup.toml, the worker only the Dockerfile and build_args. A key the
-  Dockerfile never declares has no effect on the build and is ignored.
-  Every such job also passes `with.platforms` (comma-separated) that
-  includes both linux/amd64 and linux/arm64 (D15): the worker's default
-  is linux/amd64 only.
-  When gate's workflow triggers on merge_group, every job in it that
-  calls build-worker.yaml passes `with.merge_group_same_repo: 'true'`
-  (the string). A merge_group payload carries no head repo, so the
-  worker otherwise treats it as a fork PR and skips the build matrix,
-  failing gate in the merge queue. Only maintainers can enqueue, so a
-  merge_group run is a same-repo, trusted source.
-  Every job gate needs that runs `just test` sets `timeout-minutes`,
-  1..BUILD_WORKER_TIMEOUT (the build worker's own job timeout).
-"""
 import pathlib
 import re
 import sys
 
 import yaml
 
-# base build-worker.yaml (v0.43.0-rc9) job timeout-minutes.
 BUILD_WORKER_TIMEOUT = 120
 
 
 def load_toml(path):
-    # Python 3.10 (Humble) has no tomllib; the image ships python3-toml.
     try:
         import tomllib
         with path.open("rb") as f:
@@ -103,7 +57,6 @@ def find_gate(root):
 
 
 def triggers(wf):
-    # PyYAML (YAML 1.1) reads the bare key `on` as boolean True.
     on = wf.get("on", wf.get(True))
     if isinstance(on, str):
         return {on: None}
@@ -214,8 +167,6 @@ def check_build_worker_base_image(root, g):
 
 
 def dockerfile_arg_defaults(root):
-    """{KEY: default or None} for every ARG the Dockerfile declares; the
-    first declaration that carries a default wins."""
     args = {}
     for line in (root / "Dockerfile").read_text(encoding="utf-8").splitlines():
         m = re.match(r"\s*ARG\s+([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?\s*$", line)

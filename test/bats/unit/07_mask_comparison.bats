@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 second slice: vision_interfaces/msg/MaskComparison.
-# Expected top-level fields (type + name, in order): fixtures/MaskComparison.fields
 
 setup_file() {
   load test_helper

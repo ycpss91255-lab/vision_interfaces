@@ -1,4 +1,3 @@
-# Measured pose minus target pose; camera frame, metres.
 string prompt_name
 uint32 instance_id
 float64 dx

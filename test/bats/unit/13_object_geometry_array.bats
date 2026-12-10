@@ -1,7 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 second slice: vision_interfaces/msg/ObjectGeometryArray.
-# Expected top-level fields (type + name, in order): fixtures/ObjectGeometryArray.fields
-# Element type fields: fixtures/ObjectGeometry.fields
 
 setup_file() {
   load test_helper

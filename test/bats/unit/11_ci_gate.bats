@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 acceptance: CI required check `gate` (ycpss91255-lab/.github#77).
-# The workflow YAML is parsed (lib/ci_check.py, PyYAML), not grepped.
 
 setup() {
   load test_helper

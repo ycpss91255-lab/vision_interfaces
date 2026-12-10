@@ -1,10 +1,3 @@
-// Issue #1 acceptance: a minimal Rust crate can
-// `use vision_interfaces::msg::Frame` and compiles (rosidl_generator_rs).
-//
-// The bindings reach Cargo through ros-env (see Cargo.toml), which puts
-// them under `ros_env::vision_interfaces`. The first `use` brings that
-// crate into scope under its own name, so the acceptance's literal path
-// on the second line resolves unchanged.
 use ros_env::vision_interfaces;
 use vision_interfaces::msg::Frame;
 

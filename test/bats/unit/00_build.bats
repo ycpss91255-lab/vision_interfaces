@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 acceptance: `colcon build` of vision_interfaces succeeds in
-# the ROS 2 Humble container.
 
 setup_file() {
   load test_helper

@@ -1,6 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 first slice: vision_interfaces/msg/Instance.
-# Expected top-level fields (type + name, in order): fixtures/Instance.fields
 
 setup_file() {
   load test_helper

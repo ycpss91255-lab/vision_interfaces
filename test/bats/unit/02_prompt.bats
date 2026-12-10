@@ -1,7 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1: vision_interfaces/msg/Prompt. No RequestHeader since the
-# second slice: a prompt is an external pipeline input published by name.
-# Expected top-level fields (type + name, in order): fixtures/Prompt.fields
 
 setup_file() {
   load test_helper

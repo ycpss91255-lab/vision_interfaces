@@ -1,7 +1,4 @@
 #!/usr/bin/env bats
-# Issue #1 second slice: vision_interfaces/msg/PoseComparisonArray.
-# Expected top-level fields (type + name, in order): fixtures/PoseComparisonArray.fields
-# Element type fields: fixtures/PoseComparison.fields
 
 setup_file() {
   load test_helper

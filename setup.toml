@@ -1,12 +1,6 @@
 [[image.rules]]
 rule = "@basename"
 
-[[image.rules]]
-rule = "prefix:docker_"
-
-[[image.rules]]
-rule = "suffix:_ws"
-
 [build]
 target_arch = ""
 network = "auto"

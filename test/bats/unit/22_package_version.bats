@@ -72,3 +72,53 @@ pkg() {
   run python3 -I "${CHECK}" "${VI_SRC}/package.xml" "${VI_LATEST_TAG}" "${head_tags[@]}"
   [ "${status}" -eq 0 ]
 }
+
+@test "version: a malformed version or tag fails with a message, not a traceback" {
+  local v t
+  for v in 0.2 v0.2.0 0.1_0.0 0.2.0-rc1 ""; do
+    pkg "${v}"
+    run python3 -I "${CHECK}" "${PKG}" v0.2.0
+    echo "package.xml=${v}: ${output}"
+    [ "${status}" -eq 1 ]
+    [[ "${output}" != *Traceback* ]]
+    [[ "${output}" == *"package.xml"* ]]
+  done
+  pkg 0.2.0
+  for t in v0.2 0.2.0 vfoo v0.1_0.0 v0.2.0-rc1; do
+    run python3 -I "${CHECK}" "${PKG}" "${t}"
+    echo "latest=${t}: ${output}"
+    [ "${status}" -eq 1 ]
+    [[ "${output}" != *Traceback* ]]
+    [[ "${output}" == *"${t}"* ]]
+    run python3 -I "${CHECK}" "${PKG}" "" "${t}"
+    echo "head=${t}: ${output}"
+    [ "${status}" -eq 1 ]
+    [[ "${output}" != *Traceback* ]]
+    [[ "${output}" == *"${t}"* ]]
+  done
+}
+
+test_sh_without_tags() {
+  local repo="${BATS_TEST_TMPDIR}/repo" bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "${repo}/script/local" "${bin}"
+  cp "${VI_SRC}/script/local/test.sh" "${repo}/script/local/test.sh"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"${repo}/script/build.sh"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" >>"%s"\nexit 0\n' "${BATS_TEST_TMPDIR}/docker.log" >"${bin}/docker"
+  printf '#!/usr/bin/env bash\necho "git: failure %s" >&2\nexit %s\n' "$1" "$1" >"${bin}/git"
+  chmod +x "${repo}/script/local/test.sh" "${repo}/script/build.sh" "${bin}/docker" "${bin}/git"
+  : >"${BATS_TEST_TMPDIR}/docker.log"
+  run env PATH="${bin}:${PATH}" "${repo}/script/local/test.sh"
+  cat "${BATS_TEST_TMPDIR}/docker.log"
+  [ "${status}" -eq 0 ]
+  grep -qx compose "${BATS_TEST_TMPDIR}/docker.log"
+  [ "$(grep -c '^VI_LATEST_TAG=' "${BATS_TEST_TMPDIR}/docker.log" || true)" -eq 0 ]
+  [ "$(grep -c '^VI_HEAD_TAGS=' "${BATS_TEST_TMPDIR}/docker.log" || true)" -eq 0 ]
+}
+
+@test "version: test.sh outside a git repository still runs the tests and leaves the tag inputs unset" {
+  test_sh_without_tags 128
+}
+
+@test "version: test.sh without git still runs the tests and leaves the tag inputs unset" {
+  test_sh_without_tags 127
+}

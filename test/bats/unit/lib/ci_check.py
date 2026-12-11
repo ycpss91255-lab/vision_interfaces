@@ -266,6 +266,22 @@ def check_unit_test_timeout(root, g):
     return errs
 
 
+PUBLISHED_IMAGE_NAME = "vision_interfaces"
+
+
+def check_build_worker_image_name(root, g):
+    errs, calls = [], 0
+    for p, jid, job in build_worker_jobs(root):
+        calls += 1
+        got = (job.get("with") or {}).get("image_name")
+        if got != PUBLISHED_IMAGE_NAME:
+            errs.append(f"{p.name}:{jid}: with.image_name={got!r}, "
+                        f"want {PUBLISHED_IMAGE_NAME!r} (CI and release image name must not change)")
+    if not calls:
+        errs.append("no job calls base's build-worker.yaml")
+    return errs
+
+
 CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "aggregates": check_aggregates,
           "needs-just-test": check_needs_just_test,
@@ -274,6 +290,7 @@ CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "build-worker-build-args": check_build_worker_build_args,
           "build-worker-platforms": check_build_worker_platforms,
           "build-worker-merge-group": check_build_worker_merge_group,
+          "build-worker-image-name": check_build_worker_image_name,
           "unit-test-timeout": check_unit_test_timeout}
 
 if __name__ == "__main__":

@@ -7,12 +7,13 @@ cd "${repo_root}"
 ./script/build.sh test
 
 network="vi-test-$$-$(date +%s%N)"
-docker network create --driver bridge "${network}" >/dev/null
 cleanup() {
+  docker network inspect "${network}" >/dev/null 2>&1 || return 0
   docker ps -aq --filter "network=${network}" | xargs -r docker rm -f >/dev/null
   docker network rm "${network}" >/dev/null
 }
 trap cleanup EXIT
+docker network create --driver bridge "${network}" >/dev/null
 
 status=0
 NETWORK_MODE="${network}" IPC_MODE=private \

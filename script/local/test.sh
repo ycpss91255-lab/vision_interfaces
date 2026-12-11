@@ -8,7 +8,11 @@ cd "${repo_root}"
 
 network="vi-test-$$-$(date +%s%N)"
 docker network create --driver bridge "${network}" >/dev/null
-trap 'docker network rm "${network}" >/dev/null' EXIT
+cleanup() {
+  docker ps -aq --filter "network=${network}" | xargs -r docker rm -f >/dev/null
+  docker network rm "${network}" >/dev/null
+}
+trap cleanup EXIT
 
 status=0
 NETWORK_MODE="${network}" IPC_MODE=private \

@@ -266,6 +266,29 @@ def check_unit_test_timeout(root, g):
     return errs
 
 
+def check_unit_test_fetches_tags(root, g):
+    if not g:
+        return ["no job named `gate` in .github/workflows/"]
+    p, jid, needs, needed = gate_needs(g)
+    errs, found = [], 0
+    for n, j in needed:
+        if not runs_just_test(j):
+            continue
+        found += 1
+        checkouts = [s for s in (j.get("steps") or [])
+                     if str(s.get("uses", "")).startswith("actions/checkout@")]
+        if not checkouts:
+            errs.append(f"{p.name}:{n}: runs `just test` but has no actions/checkout step")
+        for s in checkouts:
+            depth = (s.get("with") or {}).get("fetch-depth")
+            if depth != 0 or isinstance(depth, bool):
+                errs.append(f"{p.name}:{n}: actions/checkout fetch-depth={depth!r}, "
+                            f"want 0 so the v* tags reach `just test`")
+    if not found:
+        errs.append(f"{p.name}:{jid}: none of the needed jobs {needs} runs `just test`")
+    return errs
+
+
 CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "aggregates": check_aggregates,
           "needs-just-test": check_needs_just_test,
@@ -274,7 +297,8 @@ CHECKS = {"exists": check_exists, "triggers": check_triggers,
           "build-worker-build-args": check_build_worker_build_args,
           "build-worker-platforms": check_build_worker_platforms,
           "build-worker-merge-group": check_build_worker_merge_group,
-          "unit-test-timeout": check_unit_test_timeout}
+          "unit-test-timeout": check_unit_test_timeout,
+          "unit-test-fetches-tags": check_unit_test_fetches_tags}
 
 if __name__ == "__main__":
     root, check = pathlib.Path(sys.argv[1]), sys.argv[2]

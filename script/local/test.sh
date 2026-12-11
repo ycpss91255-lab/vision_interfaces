@@ -9,7 +9,11 @@ cd "${repo_root}"
 network="vi-test-$$-$(date +%s%N)"
 cleanup() {
   docker network inspect "${network}" >/dev/null 2>&1 || return 0
-  docker ps -aq --filter "network=${network}" | xargs -r docker rm -f >/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    docker ps -aq --filter "network=${network}" | xargs -r docker rm -f >/dev/null 2>&1 || true
+    docker network rm "${network}" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
   docker network rm "${network}" >/dev/null
 }
 trap cleanup EXIT

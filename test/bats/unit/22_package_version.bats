@@ -84,7 +84,7 @@ pkg() {
     [[ "${output}" == *"package.xml"* ]]
   done
   pkg 0.2.0
-  for t in v0.2 0.2.0 vfoo v0.1_0.0 v0.2.0-rc1; do
+  for t in v0.2 0.2.0 vfoo v0.1_0.0 v0.2.0-; do
     run python3 -I "${CHECK}" "${PKG}" "${t}"
     echo "latest=${t}: ${output}"
     [ "${status}" -eq 1 ]
@@ -121,4 +121,52 @@ test_sh_without_tags() {
 
 @test "version: test.sh without git still runs the tests and leaves the tag inputs unset" {
   test_sh_without_tags 127
+}
+
+@test "version: a pre-release latest tag compares by its X.Y.Z core" {
+  pkg 0.2.9
+  run python3 -I "${CHECK}" "${PKG}" v0.3.0-rc1
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"v0.3.0-rc1"* ]]
+  pkg 0.3.0
+  run python3 -I "${CHECK}" "${PKG}" v0.3.0-rc1
+  [ "${status}" -eq 0 ]
+}
+
+@test "version: a pre-release tag on HEAD must equal package.xml by its X.Y.Z core" {
+  pkg 0.3.0
+  run python3 -I "${CHECK}" "${PKG}" v0.3.0-rc1 v0.3.0-rc1
+  [ "${status}" -eq 0 ]
+  pkg 0.3.1
+  run python3 -I "${CHECK}" "${PKG}" v0.3.0-rc1 v0.3.0-rc1
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"v0.3.0-rc1"* ]]
+}
+
+@test "version: package.xml with a pre-release suffix is malformed" {
+  pkg 0.3.0-rc1
+  run python3 -I "${CHECK}" "${PKG}" v0.3.0-rc1
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"0.3.0-rc1"*"not X.Y.Z"* ]]
+}
+
+@test "version: test.sh passes a latest tag whose core is the highest when pre-release and release tags coexist" {
+  local repo="${BATS_TEST_TMPDIR}/repo" bin="${BATS_TEST_TMPDIR}/bin" log="${BATS_TEST_TMPDIR}/docker.log" t latest
+  mkdir -p "${repo}/script/local" "${bin}"
+  cp "${VI_SRC}/script/local/test.sh" "${repo}/script/local/test.sh"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"${repo}/script/build.sh"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" >>"%s"\nexit 0\n' "${log}" >"${bin}/docker"
+  chmod +x "${repo}/script/local/test.sh" "${repo}/script/build.sh" "${bin}/docker"
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  git -C "${repo}" init -q
+  git -C "${repo}" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m t
+  for t in v0.2.9 v0.9.0 v0.10.0-rc1 v0.10.0 v0.10.0-rc2 v0.3.0-rc1; do
+    git -C "${repo}" tag "${t}"
+  done
+  : >"${log}"
+  run env PATH="${bin}:${PATH}" "${repo}/script/local/test.sh"
+  cat "${log}"
+  [ "${status}" -eq 0 ]
+  latest="$(sed -n 's/^VI_LATEST_TAG=//p' "${log}")"
+  [[ "${latest}" == v0.10.0 || "${latest}" == v0.10.0-* ]]
 }

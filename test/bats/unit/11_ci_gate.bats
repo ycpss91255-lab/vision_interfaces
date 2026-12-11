@@ -48,3 +48,7 @@ ci_check() {
 @test "ci: the just test job sets timeout-minutes (<= build-worker's 120)" {
   ci_check unit-test-timeout
 }
+
+@test "ci: the just test job checks out with fetch-depth: 0 so the v* tags are available" {
+  ci_check unit-test-fetches-tags
+}

@@ -20,6 +20,10 @@ case "$1 ${2:-}" in
     [[ "${FAKE_CREATE:-ok}" == ok ]]
     exit
     ;;
+  "network inspect")
+    [[ -e "${s}/net" ]]
+    exit
+    ;;
   "network rm")
     if [[ ! -e "${s}/net" ]]; then echo "Error: network ${!#} not found" >&2; exit 1; fi
     if [[ -e "${s}/ctr" ]]; then echo "Error: network ${!#} has active endpoints" >&2; exit 1; fi
@@ -129,4 +133,23 @@ assert_network_lifecycle() {
   echo "${output}"
   [ -e "${BATS_TEST_TMPDIR}/state/net_removed" ]
   [ ! -e "${BATS_TEST_TMPDIR}/state/ctr" ]
+}
+
+@test "isolation: test.sh removes the dedicated network when network create fails after creating it" {
+  fake_repo
+  FAKE_CREATE=made-then-fail run_fake_test_sh "${BATS_TEST_TMPDIR}/made.log" 0
+  cat "${BATS_TEST_TMPDIR}/made.log"
+  echo "${output}"
+  [ "${status}" -ne 0 ]
+  [ -e "${BATS_TEST_TMPDIR}/state/net_removed" ]
+}
+
+@test "isolation: test.sh cleans up quietly when the dedicated network was never created" {
+  fake_repo
+  FAKE_CREATE=fail run_fake_test_sh "${BATS_TEST_TMPDIR}/never.log" 0
+  cat "${BATS_TEST_TMPDIR}/never.log"
+  echo "${output}"
+  [ "${status}" -ne 0 ]
+  [[ "${output}" != *"not found"* ]]
+  ! grep -q ' run ' "${BATS_TEST_TMPDIR}/never.log"
 }

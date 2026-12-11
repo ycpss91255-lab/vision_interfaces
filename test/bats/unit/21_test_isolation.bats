@@ -34,7 +34,11 @@ case "$1 ${2:-}" in
 esac
 case "$1" in
   ps) [[ -e "${s}/ctr" ]] && echo c1; exit 0 ;;
-  rm) rm -f "${s}/ctr"; exit 0 ;;
+  rm)
+    rm -f "${s}/ctr"
+    if [[ -n "${FAKE_RM_RACE:-}" ]]; then echo "Error: removal of container c1 is already in progress" >&2; exit 1; fi
+    exit 0
+    ;;
   compose)
     if [[ " $* " == *" run "* ]]; then
       [[ -n "${FAKE_LEAVE_CONTAINER:-}" ]] && touch "${s}/ctr"
@@ -152,4 +156,12 @@ assert_network_lifecycle() {
   [ "${status}" -ne 0 ]
   [[ "${output}" != *"not found"* ]]
   ! grep -q ' run ' "${BATS_TEST_TMPDIR}/never.log"
+}
+
+@test "isolation: test.sh still removes the dedicated network when compose is already removing the container" {
+  fake_repo
+  FAKE_LEAVE_CONTAINER=1 FAKE_RM_RACE=1 run_fake_test_sh "${BATS_TEST_TMPDIR}/race.log" 0
+  cat "${BATS_TEST_TMPDIR}/race.log"
+  echo "${output}"
+  [ -e "${BATS_TEST_TMPDIR}/state/net_removed" ]
 }

@@ -9,18 +9,47 @@ fake_repo() {
   mkdir -p "${repo}/script/local" "${BATS_TEST_TMPDIR}/bin"
   cp "${VI_SRC}/script/local/test.sh" "${repo}/script/local/test.sh"
   printf '#!/usr/bin/env bash\nexit 0\n' >"${repo}/script/build.sh"
-  printf '%s\n' \
-    '#!/usr/bin/env bash' \
-    'printf "%s\\n" "$*" >>"${FAKE_DOCKER_LOG}"' \
-    'if [[ "$1" == "compose" && " $* " == *" run "* ]]; then exit "${FAKE_RUN_STATUS:-0}"; fi' \
-    'exit 0' >"${BATS_TEST_TMPDIR}/bin/docker"
+  printf '#!/usr/bin/env bash\n' >"${BATS_TEST_TMPDIR}/bin/docker"
+  cat >>"${BATS_TEST_TMPDIR}/bin/docker" <<'EOF'
+printf "%s\n" "$*" >>"${FAKE_DOCKER_LOG}"
+s="${FAKE_DOCKER_STATE}"
+case "$1 ${2:-}" in
+  "network create")
+    [[ "${FAKE_CREATE:-ok}" == fail ]] && exit 1
+    touch "${s}/net"
+    [[ "${FAKE_CREATE:-ok}" == ok ]]
+    exit
+    ;;
+  "network rm")
+    if [[ ! -e "${s}/net" ]]; then echo "Error: network ${!#} not found" >&2; exit 1; fi
+    if [[ -e "${s}/ctr" ]]; then echo "Error: network ${!#} has active endpoints" >&2; exit 1; fi
+    rm -f "${s}/net"
+    touch "${s}/net_removed"
+    exit 0
+    ;;
+esac
+case "$1" in
+  ps) [[ -e "${s}/ctr" ]] && echo c1; exit 0 ;;
+  rm) rm -f "${s}/ctr"; exit 0 ;;
+  compose)
+    if [[ " $* " == *" run "* ]]; then
+      [[ -n "${FAKE_LEAVE_CONTAINER:-}" ]] && touch "${s}/ctr"
+      exit "${FAKE_RUN_STATUS:-0}"
+    fi
+    ;;
+esac
+exit 0
+EOF
   chmod +x "${repo}/script/local/test.sh" "${repo}/script/build.sh" "${BATS_TEST_TMPDIR}/bin/docker"
 }
 
 run_fake_test_sh() {
   local log="$1" run_status="$2"
   : >"${log}"
+  rm -rf "${BATS_TEST_TMPDIR}/state"
+  mkdir -p "${BATS_TEST_TMPDIR}/state"
   run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" FAKE_DOCKER_LOG="${log}" FAKE_RUN_STATUS="${run_status}" \
+    FAKE_DOCKER_STATE="${BATS_TEST_TMPDIR}/state" \
     "${BATS_TEST_TMPDIR}/repo/script/local/test.sh"
 }
 
@@ -91,4 +120,13 @@ assert_network_lifecycle() {
   [ -n "${a}" ]
   [ -n "${b}" ]
   [ "${a}" != "${b}" ]
+}
+
+@test "isolation: test.sh removes containers still attached to the dedicated network before removing it" {
+  fake_repo
+  FAKE_LEAVE_CONTAINER=1 run_fake_test_sh "${BATS_TEST_TMPDIR}/attached.log" 0
+  cat "${BATS_TEST_TMPDIR}/attached.log"
+  echo "${output}"
+  [ -e "${BATS_TEST_TMPDIR}/state/net_removed" ]
+  [ ! -e "${BATS_TEST_TMPDIR}/state/ctr" ]
 }

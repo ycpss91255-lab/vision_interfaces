@@ -86,16 +86,16 @@ run_fake_e2e() {
   : >"${trace}"
   mkdir -p "${repo}/script/local" "${bin}"
   cp script/local/e2e.sh "${repo}/script/local/"
-  cat >"${repo}/script/build.sh" <<'EOF'
-#!/usr/bin/env bash
+  printf '#!/usr/bin/env bash\n' >"${repo}/script/build.sh"
+  cat >>"${repo}/script/build.sh" <<'EOF'
 echo build >>"${TRACE}"
 if [[ "${FAIL_AT}" == build ]]; then
   echo "build failed" >&2
   exit 2
 fi
 EOF
-  cat >"${bin}/docker" <<'EOF'
-#!/usr/bin/env bash
+  printf '#!/usr/bin/env bash\n' >"${bin}/docker"
+  cat >>"${bin}/docker" <<'EOF'
 case "$1 ${2:-}" in
   "network create")
     echo "create ${!#}" >>"${TRACE}"

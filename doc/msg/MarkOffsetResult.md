@@ -14,9 +14,12 @@
 
 ## 失敗與 NaN
 
-- 失敗時，各 mark 的數值欄位一律為 NaN，沒有任何欄位以 0 代表失敗（細節見 [MarkOffset](MarkOffset.md)）。
+- 失敗時，各 mark 的欄位值依 [MarkOffset](MarkOffset.md) 的「失敗與 NaN」決定。沒有任何浮點欄位以 0 代表失敗。
 - 不論 `status` 為何，`marks` 的形狀都一樣：每個啟用的 mark 一筆，順序為 mark_a，啟用時再加 mark_b。下游不必依 `status` 分別處理。
+- 找不到 mark（狀態 1、3）時，該 mark 的所有浮點欄位為 NaN。
+- mark 太小（狀態 2、4）時，只有該 mark 的三軸差值 `dx`、`dy`、`dz` 為 NaN，診斷欄位（`scale_m_per_px`、`feature_row_px`、`feature_col_px`）照實輸出。算不出有限的比例時，診斷欄位中只有 `scale_m_per_px` 為 NaN，`feature_row_px`、`feature_col_px` 仍照實輸出。
 - `STATUS_INPUT_INVALID` 時，每個 mark 的 `prompt_name` 照填，所有浮點欄位為 NaN，`depth_check` 為 `DEPTH_NOT_RUN`。
+- `depth_check` 是整數欄位，不適用 NaN。深度輔助沒有執行時為 `DEPTH_NOT_RUN`。
 - 深度輔助的結果不一致不算失敗：`status` 仍是 `STATUS_OK`，該 mark 的 `depth_check` 為 `DEPTH_DISAGREES`，`reason` 寫說明。
 - 這則訊息不合成多個 mark 的結果；需要時由上層處理。
 

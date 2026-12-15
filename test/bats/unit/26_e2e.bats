@@ -204,6 +204,10 @@ assert_e2e_cleanup() {
   assert_e2e_failure
 }
 
+@test "e2e: the recipe suppresses just's error message so E2E FAIL stays the last line" {
+  [ "$(grep -B1 -E '^e2e:[[:space:]]*$' script/local/justfile.local | head -n1)" = '[no-exit-message]' ]
+}
+
 @test "e2e: README mentions just e2e" {
   grep -Eq '(^|[^[:alnum:]_])just e2e([^[:alnum:]_-]|$)' README.md
 }

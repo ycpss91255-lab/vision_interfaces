@@ -106,7 +106,7 @@ def main():
         print(error, file=sys.stderr)
         passed = False
     print("E2E PASS" if passed else "E2E FAIL")
-    return 0 if passed else 1
+    return 0 if passed else 42
 
 
 if __name__ == "__main__":

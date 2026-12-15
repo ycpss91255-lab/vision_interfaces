@@ -16,10 +16,11 @@ cleanup() {
 
 finish() {
   local status=$?
+  local reported=$(( status == 42 ))
   if [[ -n "${network}" ]]; then
-    cleanup || status=$?
+    cleanup || { status=$?; reported=0; }
   fi
-  if (( status != 0 )); then
+  if (( status != 0 && ! reported )); then
     echo "E2E FAIL"
   fi
   exit "${status}"

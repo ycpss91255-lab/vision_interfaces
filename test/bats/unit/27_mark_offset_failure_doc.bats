@@ -48,3 +48,12 @@ failure_rules() {
     grep -Eq '太小.*照實輸出.*算不出有限的比例，診斷欄位為NaN' <<<"${rules}"
   done
 }
+
+@test "doc: MarkOffset and MarkOffsetResult limit the no-zero-for-failure rule to float fields" {
+  local rules
+  for rules in "${mark}" "${result}"; do
+    grep -q '沒有任何浮點欄位以0代表失敗' <<<"${rules}"
+    run grep -q '沒有任何欄位以0代表失敗' <<<"${rules}"
+    [ "${status}" -eq 1 ]
+  done
+}

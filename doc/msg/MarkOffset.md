@@ -20,6 +20,7 @@
 - mark 太小時，`dx`、`dy`、`dz` 為 NaN，診斷欄位（`scale_m_per_px`、`feature_row_px`、`feature_col_px`）照實輸出。算不出有限的比例時，診斷欄位中只有 `scale_m_per_px` 為 NaN，`feature_row_px`、`feature_col_px` 仍照實輸出。
 - 深度輔助沒有執行或深度無效時，`dx_depth`、`dy_depth`、`dz_depth` 為 NaN。
 - 外層 `status` 為 `STATUS_INPUT_INVALID` 時，`prompt_name` 照填，所有浮點欄位為 NaN，`depth_check` 為 `DEPTH_NOT_RUN`。
+- 外層 `status` 為 `STATUS_OUT_OF_RANGE` 時，超出適用範圍的 mark 比照 mark 太小的規則，`dx`、`dy`、`dz` 為 NaN，診斷欄位照實輸出。另一個 mark 依自己的結果填寫。外層 `reason` 要寫明哪個 mark 的哪個條件超出範圍，並列出實際值與允許範圍。
 
 ## 深度檢查
 

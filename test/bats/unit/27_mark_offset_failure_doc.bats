@@ -28,6 +28,23 @@ failure_rules() {
   grep '太小' <<<"${result}" | grep -E '2、4|STATUS_MARK_A_TOO_SMALL.*STATUS_MARK_B_TOO_SMALL'
 }
 
+assert_out_of_range_rule() {
+  local rule
+  rule="$(grep 'STATUS_OUT_OF_RANGE' <<<"$1")"
+  grep -Eq '比照.*太小' <<<"${rule}"
+  grep -Eq 'dx、dy、dz(皆|均|都)?為NaN' <<<"${rule}"
+  grep -Eq '診斷欄位[^。]*照實輸出' <<<"${rule}"
+  grep -Eq 'reason.*(哪個|哪一個)mark.*條件.*實際值.*允許範圍' <<<"${rule}"
+}
+
+@test "doc: MarkOffset specifies STATUS_OUT_OF_RANGE offsets, diagnostics and reason" {
+  assert_out_of_range_rule "${mark}"
+}
+
+@test "doc: MarkOffsetResult specifies STATUS_OUT_OF_RANGE offsets, diagnostics and reason" {
+  assert_out_of_range_rule "${result}"
+}
+
 @test "doc: MarkOffset and MarkOffsetResult use DEPTH_NOT_RUN when depth assistance did not run" {
   grep -Eq '^\| `depth_check`.*深度輔助(沒有|未)執行.*DEPTH_NOT_RUN' "${VI_SRC}/doc/msg/MarkOffset.md"
   grep -E 'depth_check.*深度輔助(沒有|未)執行.*DEPTH_NOT_RUN|深度輔助(沒有|未)執行.*depth_check.*DEPTH_NOT_RUN' <<<"${result}"

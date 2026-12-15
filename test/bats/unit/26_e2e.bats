@@ -78,3 +78,114 @@ PY
   [ "${lines[-1]}" = "E2E FAIL" ]
   grep -E '^MarkOffsetResult\.marks\[0\]\.dx  actual=.+  expected=.+  tol=.+  NG$' <<<"${output}"
 }
+
+run_fake_e2e() {
+  local repo="${BATS_TEST_TMPDIR}/repo"
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  trace="${BATS_TEST_TMPDIR}/events"
+  : >"${trace}"
+  mkdir -p "${repo}/script/local" "${bin}"
+  cp script/local/e2e.sh "${repo}/script/local/"
+  cat >"${repo}/script/build.sh" <<'EOF'
+#!/usr/bin/env bash
+echo build >>"${TRACE}"
+if [[ "${FAIL_AT}" == build ]]; then
+  echo "build failed" >&2
+  exit 2
+fi
+EOF
+  cat >"${bin}/docker" <<'EOF'
+#!/usr/bin/env bash
+case "$1 ${2:-}" in
+  "network create")
+    echo "create ${!#}" >>"${TRACE}"
+    if [[ "${FAIL_AT}" == create ]]; then
+      echo "network create failed" >&2
+      exit 3
+    fi
+    echo "${!#}" >"${TRACE}.network"
+    [[ "${FAIL_AT}" != after_create ]] || exit 4
+    ;;
+  "network inspect")
+    grep -Fxq -- "${!#}" "${TRACE}.network"
+    ;;
+  "network rm"|"network remove")
+    grep -Fxq -- "${!#}" "${TRACE}.network" || exit 1
+    rm "${TRACE}.network"
+    echo "remove ${!#}" >>"${TRACE}"
+    ;;
+  "compose "*)
+    [[ " $* " == *" run "* ]] || exit 1
+    echo "run ${NETWORK_MODE}" >>"${TRACE}"
+    [[ "${FAIL_AT}" != run ]] || exit 5
+    echo "E2E PASS"
+    ;;
+  "ps "*) exit 0 ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod +x "${repo}/script/build.sh" "${bin}/docker"
+  run env PATH="${bin}:${PATH}" TRACE="${trace}" FAIL_AT="$1" "${repo}/script/local/e2e.sh"
+  cat "${trace}"
+}
+
+assert_e2e_failure() {
+  [ "${status}" -ne 0 ]
+  [ "${output##*$'\n'}" = "E2E FAIL" ]
+}
+
+assert_e2e_cleanup() {
+  network="$(awk '$1 == "create" {print $2}' "${trace}")"
+  [ -n "${network}" ]
+  [ "$(cat "${trace}")" = "$(printf 'build\ncreate %s\nrun %s\nremove %s' "${network}" "${network}" "${network}")" ]
+  [ ! -e "${trace}.network" ]
+}
+
+@test "e2e: build failure ends with E2E FAIL and exits nonzero" {
+  run_fake_e2e build
+  [ "$(cat "${trace}")" = build ]
+  assert_e2e_failure
+}
+
+@test "e2e: network creation failure ends with E2E FAIL and exits nonzero" {
+  run_fake_e2e create
+  grep -q '^create ' "${trace}"
+  assert_e2e_failure
+}
+
+@test "e2e: silent compose run failure ends with E2E FAIL and exits nonzero" {
+  run_fake_e2e run
+  grep -q '^run ' "${trace}"
+  assert_e2e_failure
+}
+
+@test "e2e: successful runs use and remove distinct dedicated networks" {
+  run_fake_e2e none
+  [ "${status}" -eq 0 ]
+  assert_e2e_cleanup
+  local first="${network}"
+  run_fake_e2e none
+  [ "${status}" -eq 0 ]
+  assert_e2e_cleanup
+  [ "${first}" != "${network}" ]
+}
+
+@test "e2e: failed compose run removes its dedicated network" {
+  run_fake_e2e run
+  [ "${status}" -ne 0 ]
+  assert_e2e_cleanup
+}
+
+@test "e2e: network creation reporting failure after allocation still removes the network" {
+  run_fake_e2e after_create
+  [ "${status}" -ne 0 ]
+  local name
+  name="$(awk '$1 == "create" {print $2}' "${trace}")"
+  [ -n "${name}" ]
+  [ "$(cat "${trace}")" = "$(printf 'build\ncreate %s\nremove %s' "${name}" "${name}")" ]
+  [ ! -e "${trace}.network" ]
+}
+
+@test "e2e: README mentions just e2e" {
+  grep -Eq '(^|[^[:alnum:]_])just e2e([^[:alnum:]_-]|$)' README.md
+}

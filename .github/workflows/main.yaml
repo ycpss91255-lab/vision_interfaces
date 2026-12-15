@@ -30,6 +30,7 @@ jobs:
     uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9
     with:
       archive_name_prefix: vision_interfaces
+      extra_files: msg package.xml CMakeLists.txt LICENSE
 
   unit-test:
     runs-on: ubuntu-latest

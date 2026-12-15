@@ -1,3 +1,6 @@
 [positional-arguments]
 test *args:
     ./script/local/test.sh "$@"
+
+e2e:
+    @./script/local/e2e.sh

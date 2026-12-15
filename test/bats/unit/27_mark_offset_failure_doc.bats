@@ -41,3 +41,10 @@ failure_rules() {
     [ "${status}" -eq 1 ]
   done
 }
+
+@test "doc: MarkOffset and MarkOffsetResult set diagnostics to NaN when no finite scale exists" {
+  local rules
+  for rules in "${mark}" "${result}"; do
+    grep -Eq '太小.*照實輸出.*算不出有限的比例，診斷欄位為NaN' <<<"${rules}"
+  done
+}

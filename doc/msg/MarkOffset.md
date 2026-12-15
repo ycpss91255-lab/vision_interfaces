@@ -15,7 +15,7 @@
 
 ## 失敗與 NaN
 
-- 失敗一律以 NaN 表示，沒有任何欄位以 0 代表失敗。
+- 浮點欄位以 NaN 表示失敗，沒有任何浮點欄位以 0 代表失敗。
 - mark 找不到時，所有浮點欄位都是 NaN。
 - mark 太小時，`dx`、`dy`、`dz` 為 NaN，診斷欄位（`scale_m_per_px`、`feature_row_px`、`feature_col_px`）照實輸出。
 - 深度輔助沒有執行或深度無效時，`dx_depth`、`dy_depth`、`dz_depth` 為 NaN。

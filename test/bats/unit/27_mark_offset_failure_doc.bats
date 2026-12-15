@@ -42,10 +42,12 @@ failure_rules() {
   done
 }
 
-@test "doc: MarkOffset and MarkOffsetResult set diagnostics to NaN when no finite scale exists" {
+@test "doc: MarkOffset and MarkOffsetResult set only scale_m_per_px to NaN when no finite scale exists" {
   local rules
   for rules in "${mark}" "${result}"; do
-    grep -Eq '太小.*照實輸出.*算不出有限的比例，診斷欄位為NaN' <<<"${rules}"
+    grep -Eq '太小.*算不出有限的比例時，[^。]*scale_m_per_px為NaN，feature_row_px、feature_col_px仍照實輸出' <<<"${rules}"
+    run grep -E '算不出有限的比例[^。]*(診斷欄位(皆|均|都|全部)?為NaN|feature_(row|col)_px(皆|均|都)?為NaN)' <<<"${rules}"
+    [ "${status}" -eq 1 ]
   done
 }
 

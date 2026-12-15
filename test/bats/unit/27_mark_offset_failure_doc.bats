@@ -1,0 +1,43 @@
+#!/usr/bin/env bats
+
+setup() {
+  load test_helper
+  mark="$(failure_rules MarkOffset)"
+  result="$(failure_rules MarkOffsetResult)"
+}
+
+failure_rules() {
+  awk '
+    /^## 失敗與 NaN$/ { active = 1; next }
+    /^## / { active = 0 }
+    active { gsub(/[`*[:space:]]/, ""); print }
+  ' "${VI_SRC}/doc/msg/$1.md"
+}
+
+@test "doc: MarkOffsetResult does not assign NaN to all numeric fields on failure" {
+  [[ -n "${result}" ]]
+  run grep -E '數值欄位(一律|全部|全|皆|均|都)?(為|是)NaN|失敗時?，?(所有|全部)欄位.*NaN' <<<"${result}"
+  [ "${status}" -eq 1 ]
+}
+
+@test "doc: MarkOffset and MarkOffsetResult keep diagnostics when a mark is too small (2, 4)" {
+  local rules
+  for rules in "${mark}" "${result}"; do
+    grep -Eq '太小.*dx、dy、dz(皆|均|都)?為NaN.*scale_m_per_px、feature_row_px、feature_col_px.*照實輸出' <<<"${rules}"
+  done
+  grep '太小' <<<"${result}" | grep -E '2、4|STATUS_MARK_A_TOO_SMALL.*STATUS_MARK_B_TOO_SMALL'
+}
+
+@test "doc: MarkOffset and MarkOffsetResult use DEPTH_NOT_RUN when depth assistance did not run" {
+  grep -Eq '^\| `depth_check`.*深度輔助(沒有|未)執行.*DEPTH_NOT_RUN' "${VI_SRC}/doc/msg/MarkOffset.md"
+  grep -E 'depth_check.*深度輔助(沒有|未)執行.*DEPTH_NOT_RUN|深度輔助(沒有|未)執行.*depth_check.*DEPTH_NOT_RUN' <<<"${result}"
+}
+
+@test "doc: MarkOffset and MarkOffsetResult use DEPTH_NOT_RUN for invalid input and never assign NaN to depth_check" {
+  local rules
+  for rules in "${mark}" "${result}"; do
+    grep -E 'STATUS_INPUT_INVALID.*depth_check為DEPTH_NOT_RUN' <<<"${rules}"
+    run grep -E 'depth_check[^，。；不非]*(為|是|設成|填入|=)NaN' <<<"${rules}"
+    [ "${status}" -eq 1 ]
+  done
+}

@@ -111,12 +111,18 @@ case "$1 ${2:-}" in
     ;;
   "network rm"|"network remove")
     grep -Fxq -- "${!#}" "${TRACE}.network" || exit 1
+    [[ "${FAIL_AT}" != compare_rm ]] || exit 6
     rm "${TRACE}.network"
     echo "remove ${!#}" >>"${TRACE}"
     ;;
   "compose "*)
     [[ " $* " == *" run "* ]] || exit 1
     echo "run ${NETWORK_MODE}" >>"${TRACE}"
+    if [[ "${FAIL_AT}" == compare* ]]; then
+      echo "{}" >"${TRACE}.expected"
+      timeout 90s python3 "${VI_SRC}/script/local/e2e.py" --expected "${TRACE}.expected"
+      exit
+    fi
     [[ "${FAIL_AT}" != run ]] || exit 5
     echo "E2E PASS"
     ;;
@@ -184,6 +190,18 @@ assert_e2e_cleanup() {
   [ -n "${name}" ]
   [ "$(cat "${trace}")" = "$(printf 'build\ncreate %s\nremove %s' "${name}" "${name}")" ]
   [ ! -e "${trace}.network" ]
+}
+
+@test "e2e: comparison failure prints E2E FAIL exactly once" {
+  run_fake_e2e compare
+  assert_e2e_failure
+  assert_e2e_cleanup
+  [ "$(grep -cx 'E2E FAIL' <<<"${output}")" -eq 1 ]
+}
+
+@test "e2e: cleanup failure after a comparison failure still ends with E2E FAIL" {
+  run_fake_e2e compare_rm
+  assert_e2e_failure
 }
 
 @test "e2e: README mentions just e2e" {

@@ -4,9 +4,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
-./script/build.sh test
-
-network="vi-e2e-$$-$(date +%s%N)"
 cleanup() {
   docker network inspect "${network}" >/dev/null 2>&1 || return 0
   for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -16,7 +13,22 @@ cleanup() {
   done
   docker network rm "${network}" >/dev/null
 }
-trap cleanup EXIT
+
+finish() {
+  local status=$?
+  if [[ -n "${network}" ]]; then
+    cleanup || status=$?
+  fi
+  if (( status != 0 )); then
+    echo "E2E FAIL"
+  fi
+  exit "${status}"
+}
+
+network=""
+trap finish EXIT
+./script/build.sh test
+network="vi-e2e-$$-$(date +%s%N)"
 docker network create --driver bridge "${network}" >/dev/null
 
 NETWORK_MODE="${network}" IPC_MODE=private \

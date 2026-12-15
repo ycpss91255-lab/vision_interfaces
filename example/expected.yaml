@@ -1,0 +1,48 @@
+Prompt:
+  name: square
+  stamp: &stamp {sec: 1, nanosec: 0}
+  image: &image
+    header: {stamp: *stamp, frame_id: camera}
+    height: 1
+    width: 2
+    encoding: mono8
+    is_bigendian: 0
+    step: 2
+    data: [32, 192]
+  mask: &mask
+    <<: *image
+    data: [0, 255]
+SegmentationResult:
+  header: &header {request_id: sample, stamp: *stamp, frame_id: camera}
+  prompt_name: square
+  instances:
+    - instance_id: 7
+      mask: *mask
+      rle: ""
+      bbox: {x_offset: 1, y_offset: 0, height: 1, width: 1, do_rectify: false}
+      confidence: 0.9
+MarkOffsetResult:
+  header: *header
+  marks:
+    - prompt_name: square
+      dx: 0.012
+      dy: -0.004
+      dz: 0.0
+      scale_m_per_px: 0.001
+      feature_row_px: 0.0
+      feature_col_px: 1.0
+      dx_depth: .nan
+      dy_depth: .nan
+      dz_depth: .nan
+      depth_check: 0
+  status: 0
+  reason: ""
+ObjectPoseArray:
+  header: *header
+  poses:
+    - prompt_name: square
+      instance_id: 7
+      pose:
+        position: {x: 0.012, y: -0.004, z: 0.5}
+        orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}
+      normal: {x: 0.0, y: 0.0, z: 1.0}
